@@ -1,63 +1,95 @@
 ---
 title: "Templates and palettes"
-description: "The built-in templates and colour palettes, and how you or an agent pick them."
+description: "The built-in templates and colour palettes, how you or an agent pick them, and the chrome a deck can change."
 ---
 
-A deck's look is a **template** plus a **palette**. Nothing else sets how a deck looks. A slide never stores its own colour or font.
+A deck's look is a **template** plus a **palette**. A slide never stores its own colour or font.
 
-- A **template** sets the structure and house style: which layouts a deck can use, the outline to follow, the chrome (tracker, footer, progress bar), fonts and shape.
+- A **template** sets the structure and house style: which layouts a deck can use, the outline to follow, the chrome (tracker, footer, progress bar, top bar), fonts and shape. A [custom template](/agents/custom-templates/) can also bring logos, title art, its own palette and layouts of its own.
 - A **palette** sets every colour: backgrounds, text, the accent colour, and the positive, negative and caution colours.
+
+An agent can also replace a few of the palette's colours on one deck. See [Custom colours on one deck](#custom-colours-on-one-deck).
 
 ## Built-in templates
 
-| Template | Default | For | Layouts it allows |
-|---|---|---|---|
-| `talk` | yes | A talk to a room: a story in parts, one point per slide. | Title, divider, bullets, two-column, compare, big number, quote, image, chart, close |
-| `workshop` | no | A talk plus exercises the room does. | Title, divider, bullets, two-column, practice, compare, quote, image, table, numbered cards, rules, cards, close |
-| `update` | no | A status or metrics report: numbers first, then what is next. | Title, bullets, big number, table, chart, gantt, numbered cards, cards, close |
+| Template | Default | For |
+|---|---|---|
+| `talk` | yes | A talk to a room: a story in parts, with one point per slide. |
+| `workshop` | no | A talk plus exercises the room does. |
+| `update` | no | A status or metrics report. Numbers first, then what is next. |
 
-The `workshop` template lists deep dives on each part's divider and shows the draft mark by default. The `update` template hides the part tracker and puts the date in the footer.
+All three set headings in Plus Jakarta Sans and body text in Inter. The `workshop` template lists deep dives on each part's divider and shows the draft mark by default. The `update` template hides the part tracker and puts the date in the footer. None of them has the accent bar across the top.
+
+### Layouts each template allows
+
+| Template | Layouts it allows |
+|---|---|
+| `talk` (21) | `title`, `divider`, `bullets`, `two-column`, `compare`, `big-number`, `quote`, `image`, `video`, `chart`, `cards`, `numbered-cards`, `rules`, `table`, `statement`, `links`, `stack`, `bars`, `flow`, `levels`, `close` |
+| `workshop` (24) | `title`, `divider`, `bullets`, `two-column`, `practice`, `compare`, `quote`, `image`, `video`, `table`, `numbered-cards`, `rules`, `cards`, `statement`, `links`, `stack`, `bars`, `flow`, `levels`, `gantt`, `columns-list`, `timeline`, `loop`, `close` |
+| `update` (14) | `title`, `bullets`, `big-number`, `table`, `chart`, `gantt`, `numbered-cards`, `cards`, `stack`, `bars`, `flow`, `levels`, `video`, `close` |
+
+The live-room layouts `join`, `poll`, `qa`, `word-cloud` and `open-text` are allowed in every template, built-in or custom, so they are in none of the lists above. See [Layouts and building blocks](/agents/blocks/) for what each layout is for.
 
 ## Built-in palettes
 
-| Palette | Default | Look |
-|---|---|---|
-| Cobalt | yes | Light surfaces with a blue accent. |
-| Ember | no | Light, warm surfaces with an orange accent. |
-| Plum | no | Light surfaces with a violet accent. |
-| Midnight | no | Dark surfaces with a blue accent. |
+| Palette | Default | Look | Words it answers to |
+|---|---|---|---|
+| Cobalt | yes | Light surfaces with a blue accent. | blue, cool |
+| Ember | no | Light, warm surfaces with an orange accent. | orange, warm |
+| Plum | no | Light surfaces with a violet accent. | violet, purple |
+| Midnight | no | Dark surfaces with a blue accent. | dark, blue |
 
-Each palette is checked for readable contrast on its text and colour pairs. `list_palettes` shows the result.
+Each palette is checked for readable contrast on its text and colour pairs. `list_palettes` shows the result: whether every pair passes, and the pair with the least headroom.
 
-No built-in template locks a palette, so any palette works with any template.
+No built-in template locks a palette, so any palette works with any built-in template. A custom template can bring its own palette and lock it. A deck on that template then always uses it, and the **New deck** dialog greys out the palette and marks it "(set by the template)".
 
 ## Picking a look
 
 You can pick the look in three places:
 
-- **New deck dialog:** choose a template and a palette when you make the deck.
+- **New deck dialog:** choose a template and a palette when you make the deck. Your own templates come first, then the ones shared with you, then the built-ins.
 - **Look panel:** on the deck page, change either at any time.
 - **An agent:** pass `template` and `palette` to `create_deck`, or call `set_look` on an existing deck.
 
 If you leave them out, the deck gets the default template (`talk`) and the palette the template gives it, else the default palette (Cobalt).
 
-An agent finds the names with `list_templates` and `list_palettes`. `list_palettes` can filter by the number of colours in the swatch and by a word such as a colour name or a mood.
+An agent finds the names with `list_templates` and `list_palettes`. Each `list_templates` entry has a `ref`: a built-in's name, or a custom template's `tpl_…` id. Pass the `ref` wherever a tool takes a template. A custom template's short name is never an address. `list_palettes` can filter by the number of colours in the swatch and by a word such as a colour name or a mood.
+
+A custom template can be used by a deck once it has a published version. See [Custom templates](/agents/custom-templates/).
 
 ## Changing the chrome
 
-The chrome is the part tracker, footer and progress bar. Agents change it with `set_look`:
+The chrome is the part of a slide around its content. The Look panel has **Part tracker**, **Progress bar**, **Accent bar across the top** and **Footer** (Author, Date or Off). Agents change the chrome with the `chrome` object of `set_look`:
 
-- `tracker`: on or off.
-- `footer`: `author`, `date` or `off`.
-- `progress`: on or off.
+| Key | Values | Set to null |
+|---|---|---|
+| `tracker` | `true` or `false` | Back to the template's default |
+| `footer` | `author`, `date` or `off` | Back to the template's default |
+| `progress` | `true` or `false` | Back to the template's default |
+| `topBar` | `accent` (an accent-coloured bar across the top of every slide) or `none` | Back to the template's default |
+| `joinBar` | `true` or `false`: the small QR code and join code on every slide while the deck is live. Off by default | Refused |
+| `captions` | `true` or `false`: show what the speaker says as words on the big screen while presenting. Off by default | Refused |
+| `captionsLanguage` | A supported language code, such as `th`, for the language the big screen's captions are shown in | The words as heard |
 
-Set a key to null to go back to the template's default. Leave a key out to keep its value.
+Leave a key out to keep its value.
 
 Add a logo by uploading an image with `upload_image`, then passing its id as `logo` in `set_look`. Pass `null` to remove the logo. Mark a deck as a draft with `draft: true`.
 
+## Custom colours on one deck
+
+`set_look` takes `colors`: an object of palette token names to colours, written as `#` and six hex digits, such as `{ "accent": "#0f766e" }`. The token names are the ones `list_palettes` returns. Only the tokens you name change. The rest come from the deck's palette.
+
+- A token the palette does not have is refused.
+- The colours are checked for contrast with the rest of the palette. A change that fails is refused and names the pair, for example `colors: body is 1.2:1, under the 4.5:1 it needs`.
+- `colors: null` clears the custom colours.
+
+There is no control for custom colours in the Look panel.
+
 ## Changing a deck's look later
 
-Changing the template or palette does not change any slide. A slide whose layout is outside the new template still shows, and the agent gets a warning for it. Consider moving it to a layout the template allows.
+Changing the template or palette does not change any slide. A slide whose layout is outside the new template still shows, and the agent gets a warning for it, such as `Slide 4: layout 'gantt' is not in the 'talk' template`. Consider moving it to a layout the template allows.
+
+A deck on a custom template stays on the version it was made with until its owner moves it. See [Versions](/agents/custom-templates/#versions).
 
 ## Deep dives
 
@@ -65,4 +97,4 @@ Mark a slide as a deep dive to make it optional. Its speaker notes start with "D
 
 ## Custom templates
 
-Custom templates are coming soon.
+You can make your own templates: your fonts, logos, title art, colours, chrome defaults, and layouts of your own. Each one is published in versions and can be shared. See [Custom templates](/agents/custom-templates/).
