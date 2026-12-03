@@ -1,9 +1,11 @@
 ---
 title: "Deck page"
-description: "See every slide, its speaker notes, the look and the activity log of one deck."
+description: "See every slide, its speaker notes, the look, the audience settings and the activity log of one deck, and download it as a PDF."
 ---
 
-Select a deck's title in the [library](/ui/library/) to open its deck page. The page is the place to look at a deck as a whole. Only the deck's owner can open it. Anyone else sees **Deck not found**, even if the deck is shared with them. They open the deck in the player instead.
+Select a deck's title in the [library](/ui/library/) to open its deck page. The page is the place to look at a deck as a whole.
+
+The deck's owner can open it, and so can people the deck is shared with as **Can edit**. Anyone else sees **Deck not found**, even if the deck is shared with them as **Can view**. They open the deck in the player instead. See [Sharing](/ui/sharing/).
 
 ## Header
 
@@ -11,17 +13,21 @@ The header shows:
 
 - The deck's title and slide count.
 - Who can open it: **Private**, **Anyone with the link**, or the number of named viewers, such as **3 named viewers**.
-- **Share**. See [Sharing](/ui/sharing/).
-- The **▶ Present** button. Its arrow opens three ways to present:
+- For someone who isn't the owner, their access, such as **Can edit**.
+- **Share**, for the owner only. See [Sharing](/ui/sharing/).
+- The **▶ Present** button. Its arrow opens four items:
   - **Present** opens the deck in the player, in this tab.
   - **Presenter view** opens the audience window in a new window, and the presenter window in this tab. See [Presenter view](/ui/presenter-view/).
   - **Control from your phone** shows a QR code that opens the phone remote.
+  - **Download PDF** downloads the deck as a PDF. See [Download a PDF](#download-a-pdf).
 
-People you share the deck with don't get this page. They use the **▶ Present** link in their library, which opens the player.
+Some buttons are greyed out and say **Coming later**. They belong to features that aren't built yet.
 
 ## Slide grid
 
 Every slide appears as a thumbnail, in order. Select a thumbnail to show its details on the right.
+
+A thumbnail with problems, such as text that doesn't fit or colours with too little contrast, carries a badge with the number of errors and warnings. See [Slide checks](/agents/checks/).
 
 If the deck has no slides, the page says **No slides yet**. Ask a connected agent to add some.
 
@@ -34,22 +40,53 @@ The panel for the selected slide shows:
 - **Steps**: how many reveals the slide has.
 - **Link**: a link that opens the deck at this slide.
 - **Speaker notes**: the notes for the slide. A slide without notes says **No speaker notes.**
+- The slide's check findings, one row each, when it has any.
 
-Speaker notes show only here, in the presenter view and on the phone remote. They never reach viewers, the audience window or the player.
+Speaker notes show only here, in the presenter view and on the phone remote. They never reach viewers, the audience window, guests' phones or the PDF.
 
 ## Look
 
 The **Look** panel sets how the deck looks:
 
-- **Template**, with a note on what it is for.
+- **Template**, with a note on what it is for. The list has the built-in templates and the [custom templates](/agents/custom-templates/) you made or that were shared with you.
+- When the deck uses an older version of a custom template, the owner sees an offer to **Update this deck** to the newest published version.
 - **Palette**, which sets the colours. It shows a swatch and a contrast check. A template that locks its palette greys this out.
-- **Chrome**: **Part tracker**, **Progress bar**, and **Footer** (**Author**, **Date** or **Off**).
-- **Logo**.
+- **Chrome**: **Part tracker**, **Progress bar**, **Accent bar across the top**, and **Footer** (**Author**, **Date** or **Off**).
+- **Logo**: upload a PNG, JPEG, WebP or GIF image of up to 10 MB, or remove it.
 - **Draft**: stamps the title slide and every footer.
 - **Deep dives**: lists which slides are deep dives. It is read only, because deep dives are set per slide.
 - **Share card**: the preview that link previews show for the deck.
 
 Each change saves at once.
+
+## Q&A and reactions
+
+The **Q&A and reactions** card holds the deck's audience question settings: questions open, closed or off, review first, names, reactions, and where a shown question appears. It also has the selected slide's own switches for questions and reactions. Changes save at once, live or not. See [Q&A and reactions](/ui/qa-reactions/#settings).
+
+## Translations
+
+The **Translations** card turns the deck's slide translations on or off, sets its primary language and the languages it is offered in, and shows how much of each is translated. See [The Translations card](/ui/translations/#the-translations-card).
+
+## Subtitle corrections
+
+The owner sees a **Subtitle corrections** card: pairs of what live subtitles heard and what you meant, applied before a line is translated. See [Corrections](/ui/subtitles/#corrections).
+
+## Download a PDF
+
+**Download PDF**, in the arrow next to **▶ Present**, makes a PDF of the deck and downloads it. Anyone who can present the deck can download it: the owner and people with **Can edit**.
+
+- One page per slide, with every reveal shown.
+- The slides are in the deck's primary language.
+- Poll, word-cloud, open-text and Q&A slides show their results from the deck's last live session, whether it has ended or not. Hidden answers, hidden questions and questions waiting for approval are left out.
+- Speaker notes are not in the PDF.
+
+While the PDF is being made, the menu stays open and says **Making the PDF…**. When it fails, the menu shows why:
+
+| Message | What to do |
+|---|---|
+| The deck has no slides to print. | Add slides first. |
+| PDF export isn't available right now. Try again in a minute. | The server's page renderer isn't running. Try again later. |
+| Making the PDF took too long. Try again. | Try again. |
 
 ## Activity
 
@@ -60,7 +97,7 @@ The **Activity** list is the deck's change log, newest first. Each row says who 
 - **via MCP** for a change made through an agent's tools, with the tool's name.
 - **in the browser** for a change made on the site.
 
-Sharing changes appear here too, with the agent's name when an agent made them.
+Sharing and Q&A settings changes appear here too, with the agent's name when an agent made them.
 
 ## Missing decks
 
@@ -71,3 +108,5 @@ If the page says **Deck not found**, the deck was deleted, or it isn't yours to 
 - [Deck library](/ui/library/)
 - [Sharing](/ui/sharing/)
 - [Presenting](/ui/presenting/)
+- [Slide translations](/ui/translations/)
+- [Live subtitles](/ui/subtitles/)

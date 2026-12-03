@@ -37,6 +37,9 @@ description: "The terms SlideWorks uses, in the words the app and its agents use
 **Template**
 : The structure of a deck: which layouts it allows, its footer and tracker, and its fonts and shapes. The built-in templates are Talk, Workshop and Update.
 
+**Custom template**
+: A template a person makes in their own house style: fonts, logos, title art, colours and layouts of its own. It is published in versions and can be shared like a deck. See [Custom templates](/agents/custom-templates/).
+
 **Palette**
 : The colours of a deck. The built-in palettes are Cobalt (the default), Ember, Plum and Midnight.
 
@@ -48,6 +51,15 @@ description: "The terms SlideWorks uses, in the words the app and its agents use
 **Sharing**
 : Who can open a deck: private, anyone with the link, or named people. See [Sharing](/ui/sharing/).
 
+**Can view**
+: Access for a person a deck is shared with: they open it in the player and can present it there.
+
+**Can edit**
+: Access for a person a deck is shared with: they open its deck page, change it, present it from the presenter view and the phone remote, and go live.
+
+**PDF export**
+: **Download PDF** in the deck page's Present menu: the deck as a PDF, one page per slide with every reveal shown, and the results of the last talk. See [Deck page](/ui/deck/#download-a-pdf).
+
 **Present**
 : Start the talk in the player, in the browser on a laptop or a phone. See [Presenting](/ui/presenting/).
 
@@ -58,7 +70,7 @@ description: "The terms SlideWorks uses, in the words the app and its agents use
 : The presenter window and what it shows. See [Presenter view](/ui/presenter-view/).
 
 **Phone remote**
-: A page on the presenter's phone that moves the talk forward and back and shows the next slide and notes. Only the deck's owner, signed in, can drive a talk from it.
+: A page on the presenter's phone that moves the talk forward and back and shows the next slide and notes. Only a person who can present the deck, signed in, can drive a talk from it.
 
 **Talk length**
 : An optional length for the talk. The timer turns amber five minutes before the end and red when over time.
@@ -84,7 +96,7 @@ description: "The terms SlideWorks uses, in the words the app and its agents use
 : A person in the audience. A guest gives no name and needs no account. The browser keeps a random ID for the session, so a reload doesn't count the guest twice.
 
 **Big screen**
-: What the audience sees on the projector or shared screen: the slide, and any live poll on it.
+: What the audience sees on the projector or shared screen: the slide, any live poll, word cloud or question on it, the reactions and the captions.
 
 ## Polls
 
@@ -100,10 +112,59 @@ description: "The terms SlideWorks uses, in the words the app and its agents use
 **Correct answer**
 : An optional right answer for a poll. The presenter reveals it after closing the poll. There are no scores.
 
+## Word clouds and open text
+
+**Word cloud**
+: A slide that asks a question. Each guest sends up to three words, and the words grow on the big screen as more people send them. See [Word cloud and open text](/ui/word-cloud-open-text/).
+
+**Open text**
+: A slide that asks a question. Each guest sends one short answer, and the answers line up on the big screen as a wall. See [Word cloud and open text](/ui/word-cloud-open-text/).
+
 ## Questions and reactions
 
 **Q&A and reactions**
-: Questions and emoji reactions from the audience. Coming soon. They are not available yet.
+: Questions and emoji reactions from the audience during a live talk. Guests ask and upvote questions on their phones, and send reactions that float up the big screen. See [Q&A and reactions](/ui/qa-reactions/).
+
+**Review first**
+: A Q&A setting. A new question waits for the presenter's approval before the room sees it.
+
+**Show on screen**
+: Put one question on the big screen, as a card over the slide or on the Q&A slide.
+
+**Q&A slide**
+: A slide with the `qa` layout. While the deck is live it shows the five open questions with the most upvotes, or the question on screen.
+
+**Reaction**
+: One of five emoji a guest taps under the slide: 👍 ❤️ 😂 😮 👏. It floats up the big screen and adds to the presenter's counter.
+
+## Translations and subtitles
+
+**Slide translations**
+: A deck's slides written in more languages, so each guest reads them on their phone in the language they pick. An agent writes them. See [Slide translations](/ui/translations/).
+
+**Primary language**
+: The language a deck's slides are written in. The big screen, the presenter window and the speaker notes use it, and a line with no translation shows in it.
+
+**Translation language**
+: A language a deck is offered in besides its primary language.
+
+**Reading in**
+: The count in the presenter window's top bar of how many guests read the slides in each language. See [Reading in](/ui/translations/#reading-in).
+
+**Live subtitles**
+: What the presenter says, turned into lines of text by their phone and shown to guests in each guest's language. They need the SlideWorks phone app, which is coming soon. See [Live subtitles](/ui/subtitles/).
+
+**Captions**
+: Live subtitles on the big screen. They show while the deck's **Captions** switch is on. It is off by default.
+
+**Captions language**
+: The language the big screen shows captions in: **As spoken**, the default, or one of the deck's languages.
+
+**Finished line**
+: The phone's final text for a phrase. Only finished lines are translated. The **line still being spoken** is the text as heard so far, shown under the finished line until the phrase ends.
+
+**Translation model**
+: A self-hosted model the server uses to translate live subtitles, chosen for each pair of languages. Slide translations don't need one. See [Translation models](/start/translation-models/).
 
 ## Agents
 

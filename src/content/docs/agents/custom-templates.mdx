@@ -1,0 +1,440 @@
+---
+title: "Custom templates"
+description: "Make your own template: fonts, logos, colours, chrome and custom layouts, published in versions and shared."
+---
+
+A custom template is your own house style: the layouts it allows, its fonts, logos, title art, corner shape, colours and any layouts of its own. You start one from a built-in template (`talk`, `workshop` or `update`) or from a bundle file, change what you like, and publish it. A deck can use it once it has a published version.
+
+You can have up to 50 templates. Archived ones are not counted.
+
+This page is for the person who makes a template and for the agent that helps. For the built-in templates and palettes, see [Templates and palettes](/agents/templates/).
+
+## Making a template
+
+Open **Templates** in the top bar. The page lists three groups: **Yours**, **Shared with you** and **Built-in**.
+
+- **New template** asks for a name (up to 60 characters) and a built-in template to start from. **Create draft** opens the editor on a draft that is a copy of that built-in. **Start from this** on a built-in's row does the same, with that built-in picked.
+- **Upload a bundle…** makes a draft from a `.zip` file instead. See [Bundles](#bundles).
+
+Each row shows the template's palette, sharing, the number of decks on it and its status: **Draft**, **Published · v*N*** or **Archived**.
+
+The editor has five tabs. Your changes save as you make them, and the header says **Saved** or **Not saved**. A preview of sample slides sits beside the tabs.
+
+| Tab | What it holds |
+|---|---|
+| **Basics** | The name, the short name, what the template is for, the layouts allowed, the chrome defaults, the outline and house style that agents write to, and the corner shape |
+| **Fonts** | The font files and the confirmation that you may serve them |
+| **Logo and art** | The logo for light slides and for dark slides, the title art and the ornament dots |
+| **Palette** | The template's own colours |
+| **Custom layouts** | Layouts you upload yourself. See [Custom layouts](#custom-layouts) |
+
+### Basics
+
+- **Name** is what people see. **Short name** is shown to agents in `list_templates`. It uses lower-case letters, digits and hyphens, up to 40 characters. It is never an address: a template is always named by its `tpl_…` id.
+- **Chrome defaults** are the parts of a slide around its content. The footer shows the author, the date, or nothing (`off`). The other defaults are the part tracker, the progress bar, whether dividers list deep dives, the draft stamp on new decks, and **Accent bar across the top**, an 8 px bar of the accent colour across every slide. A deck can change its own chrome later. See [Changing the chrome](/agents/templates/#changing-the-chrome).
+- **Outline** and **House style** are one line each. Agents get them back from `create_deck` and write the deck to them.
+- **Shape** sets the corner radius of cards and panels: **Square**, **8 px** or **16 px**.
+
+### Fonts
+
+A font file must be WOFF2, up to 2 MB. A template holds at most 8 font files. Each file has a role: heading, body or mono. The mono font is the monospace font of custom layouts and code.
+
+Tick **I have the right to serve these fonts on the web** before you add a file. Fonts are sent to every person who sees a deck made with the template, so only a person can confirm this. An agent cannot. The tick covers every font in the template.
+
+When you add a font, the server measures its average character width. A font must come out between 0.45 em and 0.70 em, or it is refused as too narrow or too wide for slide text. The server then uses that width when it checks that text fits, so the same text can fit on one template and be refused on another.
+
+A role that has a regular weight and no bold one shows a to-do on the publish checklist. It does not stop publishing.
+
+### Logo and art
+
+A logo or a title art image may be SVG, PNG or WebP, up to 10 MB. An SVG is refused if it contains a script, a link to another file or a `foreignObject`, or if it can't be read. Export it again with everything inside, or use a PNG.
+
+**Show the dark logo on title, divider and close slides** draws the dark logo on those slides. **Title art** is **None**, **Waves** or **An image**. **Ornament dots** are up to 6 colour dots, each named by a palette colour.
+
+### Palette
+
+A template can bring a palette of its own, or none. With none, a deck keeps the palette it picked. The Palette tab edits every colour, in groups. **Lock this palette** stops a deck on the template from using another palette.
+
+Every colour pair that text sits on is checked for contrast. A pair needs 4.5 to 1, except the accent headline on the page, which needs 3.0 to 1. The tab says **Every contrast pair passes** when they all do. A palette that fails still saves as a draft, but its checklist row fails and names the pair, and the template can't be published until you fix it.
+
+A palette can hold up to 4 **extra colours**, named `extra-1` to `extra-4`. Each has a colour and an `ink`, the text colour on it, and the ink needs 4.5 to 1 against the colour. Extra colours are used only by the ornament dots and by custom layouts.
+
+## Publishing
+
+The **Publish checklist** is on the editor. Each row passes, fails or is still to do, and a row that is not passing has a **Fix** link to its tab.
+
+| Row | It passes when |
+|---|---|
+| Fonts fit slide text | Every font the template names is an uploaded font file, and each role that has a regular weight (400) also has a bold one (700). A missing bold weight is only a to-do |
+| Font rights confirmed | A person ticked the confirmation |
+| Logo and art are safe to serve | Every logo and art file is an uploaded SVG, PNG or WebP |
+| Palette passes contrast | Every pair passes |
+| Custom layouts are approved | Every custom layout in the template was approved by its owner |
+| Within the limits | The template is inside every [limit](#limits) |
+
+The button says **Publish version *N***. It stays off while any row fails.
+
+## Versions
+
+Publishing adds a version, a whole number that starts at 1. A published version never changes. Editing a published template changes its draft only, until you publish again.
+
+A deck stays on the version it was made with. Stored slides are never rewritten when a deck changes version.
+
+- **On the deck page.** When a newer version exists, the deck's owner sees an offer in the Look panel: **Update this deck**. The panel then says which version the deck is on.
+- **After you publish.** The editor says how many of your decks are on an older version and offers **Update my *N* decks**, which moves every deck you own on this template to the latest version in one go. **Not now** leaves them. Other people's decks are left for their owners.
+- **For an agent.** `get_deck` returns the look with `templateVersion`, the version the deck is on (null on a built-in template), and `updateAvailable`, true when a newer published version exists. `set_look` with `template_version` moves the deck: a whole number, or `"latest"`. Moving back to an older version is allowed.
+
+If the template is no longer shared with you, **Update this deck** says so and the deck stays on the version it is on.
+
+## Archiving
+
+**Archive** on one of your template rows hides it. Nobody can pick it for a new deck. Nothing is deleted: decks on an archived template keep rendering, and **Update my *N* decks** still works. An archived template's draft can't be changed, and it no longer counts toward the limit of 50.
+
+Only a person can archive a template. An agent cannot.
+
+## Sharing
+
+**Share** on the editor offers three choices:
+
+- **Private**: only you can make decks with it.
+- **Named people**: people you list by email can use it.
+- **Anyone with the link**: anyone signed in who opens the link can add it to their templates.
+
+The link is the template's page, `/t/{id}`. It shows sample slides and a **Use this template** button. A person who is signed out sees **Sign in to use this template**. A template shared with you appears under **Shared with you**, with **View** on its row.
+
+A person who opens a deck sees it in the template's fonts and logos, and does not need access to the template.
+
+An agent shares a template with `set_sharing`, giving `template` instead of `deck`.
+
+## Bundles
+
+A bundle is a `.zip` with a `template.json` manifest at the top and the files it names. **Upload a bundle…** on the Templates page makes a new draft from one. **Download** on one of your template rows writes one. Only the owner can download.
+
+A download holds `template.json` and these files:
+
+- `fonts/<file>` for each font
+- `logo-light.<ext>`, `logo-dark.<ext>` and `art.<ext>` for the logos and art
+- `layouts/<name>.html`, `.css` and `.json` for each custom layout
+
+The manifest names files by their path in the zip. An import checks everything before it writes anything. A bundle holds at most 64 files and 60 MB once unpacked.
+
+Font rights are not part of a bundle. A person still ticks the confirmation in the Fonts tab before the template can be published.
+
+## For agents
+
+An agent can make, change and publish a template, upload its files, and share it. It cannot do three things. Each needs a person:
+
+- confirm the right to serve fonts (the **Fonts** tab),
+- approve a custom layout (its review page),
+- archive a template (the **Archive** button on its row).
+
+The tools, in the order an agent calls them. See [Agent tools](/agents/tools/) for their arguments.
+
+1. `list_templates` returns the built-in templates, your own and the ones shared with you. Use an entry's `ref` wherever a tool takes a template.
+2. `create_template` makes a draft from a built-in (`from`), with an optional `manifest` of fields that change. It returns the `tpl_…` id, the editor's url and the publish checklist.
+3. `upload_asset` starts an upload for a `font`, `logo`, `art` or `layout`. It returns an `upload_url` that works once and a `curl` line to run. The upload answers with an `assetId`.
+4. `update_template` changes the draft. Give only the top-level manifest fields that change: each one replaces the stored value, and a field set to `null` is refused. Name files by their `assetId`. Pass the `revision` you last read to refuse the change if someone else changed the draft meanwhile.
+5. `get_template` reads the draft: its manifest, files, checklist, sharing and the number of decks on it.
+6. `publish_template` publishes the next version once every check passes. A failed check is refused with what to fix.
+7. Then, for a deck: `create_deck` with `template`, `set_look` with `template_version`, and `list_layouts` with a `template` or a `deck` to see its layouts, custom ones included.
+
+A checklist entry looks like `{ "check": "palette", "ok": true, "detail": "" }`. The checks are `fonts`, `fontRights`, `logoArt`, `palette`, `layouts` and `limits`.
+
+## Custom layouts
+
+A custom layout is a slide layout you write yourself, for one template. It has three files:
+
+- the markup (`layout.html`): the boxes, and where each slot goes,
+- the CSS (`layout.css`): how they look,
+- the slots (`slots.json`): the name, a one-line description, the surface, the slots and their limits, and the steps.
+
+In the app, open the template's **Custom layouts** tab, choose **Upload a custom layout** and pick the one `.html`, one `.css` and one `.json` file. An agent sends the three as one JSON document, `{ "markup": …, "css": …, "slots": … }`, through `upload_asset` with `kind: "layout"`, then lists it in the manifest's `customLayouts` as `{ "name", "file" }`, where `file` is the asset id. In a bundle the three files are `layouts/<name>.html`, `.css` and `.json`.
+
+The server reads a layout strictly and refuses anything outside the rules below. A layout can't run script, load a file, write a colour or name a font.
+
+### The markup
+
+- Tags: `div`, `span`, `p`, `h2`, `h3`, `ul`, `ol`, `li`, `b`, `i`, `em` and `strong`.
+- Attributes: `class` and the six bindings below. Every value is in double quotes.
+- No text, no comments and no `<style>` in the markup. Text goes in a slot.
+- A class name uses lower-case letters, digits and hyphens. A layout's classes are private to it, so two layouts never clash.
+- Elements nest up to 12 deep. There are at most 400 elements as written and 2,000 once every list is drawn, and an element has at most 8 classes.
+
+| Binding | Does |
+|---|---|
+| `data-slot="name"` | Puts a slot's text, or a block slot, in this element |
+| `data-each="list"` | Repeats this element once for each item of a list slot. Inside it, bindings name the item's fields |
+| `data-if="name"` | Draws this element only when that optional slot is set |
+| `data-var="--p: progress"` | Sets a CSS variable (a name that starts with `--`, never `--sw-`) from a number slot |
+| `data-variant="state"` | Adds the class `is-<value>` for the value of an enum slot |
+| `data-step="each"` | On the repeated element of the layout's `steps` list, reveals one item per step |
+| `data-step="2"` | A number from 1 to 20 reveals this element on that step. Not inside a `data-each` |
+
+### The CSS
+
+- Class selectors only.
+- Only the properties, functions, units and keywords the server allows. There is no `transition` and no `animation`, so a layout has no motion beyond step reveals.
+- Colours and fonts only from the template's tokens, such as `var(--sw-accent)` and `var(--sw-font-mono)`. A colour written as a value is refused.
+- No comments, no at-rules and no `!important`.
+- At most 300 rules, and 40 declarations in a rule.
+
+### The slots
+
+`slots.json` has a `name` (2 to 31 characters: lower-case letters, digits and single hyphens), a `description` (up to 200 characters), a `surface` (`light`, `dark` or `either`), optional `steps` and the `slots`. A slot is one of:
+
+- `text`, with a `max` of 1 to 500 characters,
+- `number`, with a `min` and a `max`,
+- `enum`, with up to 8 `values`. A value uses lower-case letters, digits and hyphens, starts with a letter, and is up to 40 characters,
+- `list`, with a `max` of 1 to 12, a `min` of 0 up to the `max`, and `of`, the fields of one item. A field of an item can't be optional,
+- `image`, which must be optional. Image and block slots are allowed at the top level only, not inside a list,
+- a block: `callout`, `chip`, `badge`, `levels` or `facts`, as in [Blocks](/agents/blocks/#blocks). A `callout` slot must be named `callout`.
+
+A slot is required unless it says `"optional": true`. Slot names use lower-case letters, digits and underscores. `reveal`, `surface`, `emphasis` and `item` are reserved. There are at most 24 slots, counting the fields of a list. Lists nest two deep at most.
+
+A layout has no steps, list steps or fixed steps, never both kinds:
+
+- **List steps:** `steps` names a top-level list slot, and the markup puts `data-step="each"` on the outermost repeated element of that list, once.
+- **Fixed steps:** leave `steps` out and number elements with `data-step`, from 1 with no gaps.
+
+A layout with steps gets a `reveal` slot added for you, so don't write one. A slide on it reveals one step at a time when `reveal` is `"one-by-one"`.
+
+A layout's whole upload is up to 800,000 bytes, and each of the three parts up to 262,144 bytes.
+
+### An example
+
+This layout, `launch-lanes`, draws a headline over 2 to 4 lanes, each with a progress bar.
+
+`layout.html`:
+
+```html
+<div class="board">
+  <div class="headline" data-slot="headline"></div>
+  <div class="lanes">
+    <div class="lane" data-each="lanes" data-step="each">
+      <span class="name" data-slot="name"></span>
+      <div class="track">
+        <div class="fill" data-var="--p: progress" data-variant="state"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note" data-if="note" data-slot="note"></p>
+</div>
+```
+
+`layout.css`:
+
+```css
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sw-space-5);
+  color: var(--sw-ink);
+}
+.headline {
+  font-size: 64px;
+  font-weight: 700;
+}
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sw-space-4);
+}
+.lane {
+  display: flex;
+  align-items: center;
+  gap: var(--sw-space-4);
+}
+.name {
+  width: 360px;
+  font-size: 32px;
+}
+.track {
+  flex-grow: 1;
+  height: 48px;
+  border-radius: var(--sw-radius-sm);
+  background: var(--sw-chip);
+}
+.fill {
+  width: calc(var(--p) * 1%);
+  height: 100%;
+  border-radius: var(--sw-radius-sm);
+  background: var(--sw-accent);
+}
+.fill.is-late {
+  background: var(--sw-bad);
+}
+.note {
+  font-size: 28px;
+  color: var(--sw-muted);
+}
+```
+
+`slots.json`:
+
+```json
+{
+  "name": "launch-lanes",
+  "description": "A headline over 2 to 4 launch lanes, each with a progress bar. Reveals one lane per step.",
+  "surface": "light",
+  "steps": "lanes",
+  "slots": {
+    "headline": { "type": "text", "max": 80 },
+    "lanes": {
+      "type": "list",
+      "min": 2,
+      "max": 4,
+      "of": {
+        "name": { "type": "text", "max": 30 },
+        "progress": { "type": "number", "min": 0, "max": 100 },
+        "state": { "type": "enum", "values": ["on-track", "late"] }
+      }
+    },
+    "note": { "type": "text", "max": 120, "optional": true }
+  }
+}
+```
+
+After the owner approves it and the template is published, a deck on that version can use it. These are the `slots` of `add_slide` with `layout: "launch-lanes"`:
+
+```json
+{
+  "headline": "Three launches, one is late",
+  "lanes": [
+    { "name": "Payments", "progress": 100, "state": "on-track" },
+    { "name": "Search", "progress": 60, "state": "on-track" },
+    { "name": "Mobile", "progress": 25, "state": "late" }
+  ],
+  "note": "Mobile waits on app store review.",
+  "reveal": "one-by-one"
+}
+```
+
+`list_layouts` lists a custom layout with `custom: true`, after the built-in layouts. If a custom layout has the same name as a built-in layout, the built-in one is used.
+
+### Review and approval
+
+A layout can't be used until the template's owner approves it in the app. The **Custom layouts** tab lists each layout as **Needs review** or **Approved**. **Review** opens the layout's review page.
+
+The page draws the layout in the template's own fonts and colours:
+
+- a sample slide with typical content, and on the dark surface too when the layout takes it,
+- for a layout with steps, the slide halfway through them,
+- a slide with every slot at its maximum, inside a dashed safe area.
+
+It then checks the layout:
+
+- **Safe area.** Everything the layout draws must sit inside x 120 to 1800 and y 150 to 996 on the 1920 by 1080 slide. The page lists each box that doesn't. A built-in block or an image counts as one box.
+- **Contrast.** Text needs 4.5 to 1 against what is behind it, or 3.0 to 1 from 28 px. Text whose contrast can't be measured (on a gradient, an image or a see-through background, under opacity, or in a colour that can't be read) is reported too.
+
+**Approve layout** is on only when every check is clear. An approved layout is tied to its files: change one and the layout needs review again. `publish_template` refuses a template with a layout that isn't approved.
+
+The contrast check reads the backgrounds of a text's ancestors only. Text that sits over a separately positioned box, such as a badge placed on top of a picture, is not measured. Check those by eye.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Templates a person can have | 50 (archived ones are not counted) |
+| A template's name | 60 characters |
+| Font files in a template | 8 files, each up to 2 MB |
+| A logo or a title art file | 10 MB |
+| Custom layouts in a template | 12 |
+| A custom layout upload | 800,000 bytes, each of its three parts up to 262,144 bytes |
+| Extra colours | 4 |
+| Ornament dots | 6 |
+| A bundle once unpacked | 64 files, 60 MB |
+| Everything one template has ever stored | 256 files, 240,000,000 bytes |
+
+A stored file is never removed, because a published version's files must stay. If a template is full, start a new one.
+
+## What a refusal means
+
+A refusal comes back with a code and one of the messages below. `{…}` is filled in with the details.
+
+### Templates, files and publishing
+
+| Message | What it means |
+|---|---|
+| Fonts must be woff2 files. This one is \{found\}. | The file is not WOFF2. `{found}` says what it looks like: TrueType, OpenType, woff 1, damaged or not a font. Convert it to WOFF2 |
+| This font is \{problem\} for slide text (\{width\} em; the limit is \{limit\}). | The measured width is outside 0.45 to 0.70 em. Pick a font with ordinary proportions |
+| This SVG contains a script. Export it again without scripts, or upload a PNG. | A script in an SVG is never served |
+| This SVG links to another file. Export it again with everything inside the file, or upload a PNG. | An SVG can't load an outside file |
+| This SVG contains a foreignObject. Export it again without it, or upload a PNG. | `foreignObject` can hold HTML, so it is refused |
+| This SVG can't be read. Export it again, or upload a PNG. | The file isn't valid SVG |
+| Logos and art must be SVG, PNG or WebP files. | The file is another type |
+| \{pair\} needs \{needed\}; these colours give \{ratio\}. | A palette pair fails contrast, for example `body needs 4.5:1; these colours give 1.0:1.` It shows on the checklist and stops publishing. Change one of the two colours |
+| This layout has not been approved by the template's owner. | Publishing needs every layout approved first |
+| this layout was refused; see errors | The upload broke a rule. The `errors` list gives each finding, with its path. See [Custom layout files](#custom-layout-files) |
+| A template can hold at most 8 font files. | The font limit |
+| A template can hold at most 12 custom layouts. | The layout limit |
+| A palette can hold at most 4 extra colours. | The extra colour limit |
+| You can have at most 50 templates. Archive one to make room. | The template limit |
+| This file is too large. The limit is \{limit\}. | A font is over 2 MB, a logo or art file over 10 MB, a layout over 800,000 bytes, or a bundle over its limit |
+| Confirm you can serve these fonts. Only a person can confirm this, in the template editor's Fonts tab. | An agent tried to publish with fonts whose rights nobody confirmed |
+| This template has changed since you read it. Read it again, then retry. | The `revision` is stale. Call `get_template`, then change the new draft |
+| The template manifest is not valid: \{reason\} | A field is missing, has the wrong shape or is `null` |
+| This template has no such file. Upload it first. | The manifest names an asset id that isn't in this template |
+| This bundle can't be read: \{reason\} | The zip, its manifest or one of its files is invalid |
+| This bundle is too large. A bundle can hold at most 64 files and 60 MB once unpacked. | The bundle limit |
+| This file can't be checked right now because the renderer is not available. Try again in a minute. | Fonts are measured in a browser on the server. A font is never accepted unmeasured |
+| This upload has already been used. Upload the file again. | An `upload_url` works once. Ask `upload_asset` for a new one |
+| This template has not been published yet. | The action needs a published version |
+| This template has stored too many files. Start a new template, or ask for unused files to be removed. | The 256-file or 240,000,000-byte limit |
+| Too many uploads are in progress for this template. Finish or wait for them to expire. | Finish or wait out the open uploads |
+| This template is archived, so its draft can't be changed. | Archived templates are read-only |
+| This layout was not found. | No custom layout has this name in the template |
+| This layout has changed since it was reviewed. Review it again. | The files changed after the review page measured them |
+| This layout's content does not fit inside the slide. | A box is outside the safe area |
+| This layout's text does not have enough contrast with what is behind it. | A text run fails contrast |
+
+### Custom layout files
+
+Each finding has a path to the file and the place that broke the rule.
+
+| Message | What it means |
+|---|---|
+| The markup is too large. / The CSS is too large. / The slots file is too large. | A part is over 262,144 bytes |
+| The markup can't be read. Check that every tag is closed and every attribute value is in double quotes. | Close every tag and quote every value |
+| This tag is not allowed in a layout. | Use only the twelve tags |
+| This attribute is not allowed here. | Use only `class` and the six bindings |
+| Text can't be written in the markup. Put it in a slot. | Remove the text between tags |
+| Comments are not allowed in the markup. | Remove the comment |
+| This class name is not allowed. Use lower-case letters, digits and hyphens. | Rename the class |
+| This binding can't be read. | A `data-` value is not in its exact form |
+| The markup is nested too deeply. | More than 12 levels |
+| The markup has too many elements. | More than 400, or 2,000 drawn |
+| The CSS can't be read. | A syntax error |
+| Comments are not allowed in the CSS. | Remove the comment |
+| This at-rule is not allowed. | No `@media`, `@import` or `@font-face` |
+| This selector is not allowed. Use class selectors only. | Write `.name`, not a tag, an id or an attribute selector |
+| This property is not allowed. | The property is not on the allowed list |
+| This value is not allowed for this property. | The property can't take this value or unit |
+| This function is not allowed. | The function is not on the allowed list |
+| Colours must come from the template's tokens. | Use `var(--sw-…)` |
+| Fonts must come from the template's tokens. | Use `var(--sw-font-head)`, `-body` or `-mono` |
+| This variable is neither a token nor a variable the markup binds. | A `var()` names something that isn't a token or a `data-var` |
+| !important is not allowed. | Remove it |
+| The CSS has too many rules. | More than 300 rules, or 40 declarations in one |
+| The slots file can't be read. It must be one JSON object. | Not valid JSON |
+| This name is not allowed. Layout names use lower-case letters, digits and single hyphens; slot names use lower-case letters, digits and underscores. | Rename it |
+| The layout needs a one-line description. | Add `description`, up to 200 characters |
+| The surface must be light, dark or either. | Fix `surface` |
+| This key is not known here. | A key the slot type doesn't take |
+| This slot type is not known or not allowed here. | An unknown type, or a type in a place it can't go |
+| This limit is missing or out of range. | A `max`, `min` or `values` is missing or outside its range |
+| Steps must name a top-level list slot. | `steps` names something else |
+| Lists are nested too deeply. | More than two levels |
+| The layout has too many slots. | More than 24 |
+| This binding names a slot the layout does not have. | A typo, or a field used outside its list |
+| This binding needs a slot of another type. | For example `data-var` on a text slot |
+| This slot is not used in the markup. | Every top-level slot needs a binding |
+| The steps in the markup do not match the steps in the slots file. | `steps` and `data-step` must agree |
+
+## If you run SlideWorks yourself
+
+Template files go to the server's configured blob store: the data folder, an S3 bucket or the database.
+
+- **Back them up with the database.** A deck draws with its template's files, so a database restored without them has decks whose fonts, logos and art are missing.
+- **Files are never deleted.** A published version's files stay for as long as a deck may be on that version, and an archived template keeps its files. Each template is bounded by the [limits](#limits), but total disk use has no cap, so monitor it. The usual template uses a few megabytes.
+- **Bundles are large requests.** A bundle upload can be up to 60 MB, so a reverse proxy in front of SlideWorks must allow a request body that size.
+- **Fonts are measured in headless Chromium**, which the published image includes. If it can't start, font uploads are refused with the renderer message above.

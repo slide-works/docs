@@ -1,12 +1,152 @@
 ---
 title: "Q&A and reactions"
-description: "Audience questions and emoji reactions. Coming soon."
+description: "Guests ask and upvote questions and send emoji reactions from their phones. You approve, hide and show questions, and the room sees them on the big screen."
 ---
 
-:::note[Coming soon]
-Audience questions and reactions are being built and are not available yet. This page will describe them when they ship.
-:::
+While a deck is live, the guests who [joined from their phones](/ui/audience-join/) can ask questions, upvote the ones they want answered, and send emoji reactions. You see the questions in the presenter window and on the phone remote, put one on the big screen, and mark it answered.
 
-When they ship, guests who have [joined from their phone](/ui/audience-join/) will be able to ask questions, vote on the questions they like, and send reactions, and the presenter will be able to put a question on the big screen.
+Q&A and reactions work only while the deck is live. Press **Go live** first. Questions and upvotes belong to that live session: the next **Go live** starts with an empty list.
 
-For live audience interaction you can use today, see [Polls](/ui/polls/).
+## Settings
+
+Each deck has its own Q&A settings. Questions are open, reactions are on and names are allowed until you change them.
+
+| Setting | Choices | What it does |
+|---|---|---|
+| **Questions** | **Open**, **Closed** or **Off** | Open: guests ask and upvote. Closed: no new questions, but the list and upvotes stay. Off: guests get no Questions tab. |
+| **Review questions first** | On or off | On: a new question waits for your approval before the room sees it. |
+| **Names allowed** | On or off | Off: guests can't add a name to a question. |
+| **Reactions** | On or off | Off: the reaction row disappears from the phones. |
+| **Shown questions appear** | **over any slide** or **only on the Q&A slide** | Where a question you show on screen appears. See [Show a question on screen](#show-a-question-on-screen). |
+
+A slide can also turn questions, reactions or both off while it is on screen. On such a slide the reaction row hides and asking says "Questions are off on this slide". The list and upvotes stay. A slide's switch can only turn off what the deck has on.
+
+You change the settings, live or not, in three places:
+
+- The **Q&A and reactions** card on the [deck page](/ui/deck/). The card's slide switches are for the slide selected in the grid.
+- The settings strip in the presenter window's **Questions** panel. Its slide switches are for the slide you are on.
+- An agent's `update_qa` tool. See [Agent tools](/agents/tools/).
+
+Turning questions off keeps the questions. Turn them on again and the same list comes back. Each settings change appears in the deck's activity.
+
+## What guests do
+
+### Ask a question
+
+While questions are on, the guest's phone has two tabs at the bottom: **Slide** and **Questions**. The Questions tab shows how many questions are open.
+
+1. On the **Questions** tab, tap **Ask a question**.
+2. Type the question, up to 200 characters.
+3. To show a name, turn on **Show my name** and type one, up to 30 characters. The name shows with that question only. Without one, nobody sees who asked, not even the presenter.
+4. Tap **Send anonymously**, or **Send as** and the name.
+
+A question sent while the connection is down waits on the phone and sends by itself when the connection is back.
+
+A guest's own question that waits for approval stays pinned at the top of their list, marked **Waiting for** and your name. Nobody else sees it until you approve it. A question you hide stays on its asker's phone, marked **Not shown to the room**.
+
+If a poll opens while the guest is on the Questions tab, the phone switches to the Slide tab. If they are typing a question, a banner says a poll just opened, with a button to go to it.
+
+### Upvote
+
+Each open question has an upvote button with its count. Tap it to upvote, and tap again to take the upvote back. Guests can upvote their own questions too. **Top** sorts by upvotes and **New** by time. Answered questions move to an **Answered** section, and their upvotes can't change.
+
+When questions are closed, the list says so and guests can still upvote.
+
+### React
+
+The Slide tab has five reactions under the slide: 👍 ❤️ 😂 😮 👏. A tap sends one. Reactions go to the big screen and your counter only. Other guests' phones don't get them.
+
+## Moderate in the presenter window
+
+Press **Q**, or select the **Questions** tool, to open or close the **Questions** panel. The tool shows how many questions are open or waiting, so you see new ones with the panel closed.
+
+The panel has four tabs, each with its count:
+
+- **Open**: questions the room can see and upvote.
+- **To review**: questions waiting for approval. It shows while review is on or something is waiting.
+- **Answered**
+- **Hidden**
+
+Sort by **Top** or **Newest**. Each question shows its upvotes, its text, the name or **Anonymous**, and how long ago it was asked. Its buttons depend on its state:
+
+| Question | Buttons |
+|---|---|
+| Waiting | **Approve**, **Hide** |
+| Open | **Show on screen** (or **Take off screen**), **Answered**, **Hide** |
+| Answered | **Reopen** |
+| Hidden | **Restore** |
+
+**Restore** brings a hidden question back to the state it had. With **only on the Q&A slide** set, **Show on screen** reads **Show on Q&A slide**.
+
+Under the tabs, the settings strip has the deck's switches and the current slide's, and the reactions counter shows each emoji's total for this session.
+
+## Moderate from the phone remote
+
+The [phone remote](/ui/presenter-view/#the-phone-remote) has a **Questions** strip under the poll strip while the deck is live and questions are on. It shows the question on screen, or else the top open question, with **Show** or **Take off** and **Answered**.
+
+**All**, with the count, opens a list of the open questions and those waiting for review, with **Approve**, **Hide**, **Show**, **Take off** and **Answered**. Restore and Reopen are only in the presenter window.
+
+## Show a question on screen
+
+**Show on screen** puts one question on the big screen. Only one question is on screen at a time: showing another one takes the first one off.
+
+- With **over any slide** (the default), the question appears as a card over whatever slide is up, and the slide dims behind it. The card says **Question from the room**, with the name or **Anonymous**. On a Q&A slide the question replaces the list instead.
+- With **only on the Q&A slide**, the question appears only while a Q&A slide is up.
+
+The guests' phones mark it **On screen now**. **Take off screen** removes it, and so do **Answered** and **Hide**.
+
+## The Q&A slide
+
+The `qa` layout is a slide for questions. An agent adds it with `add_slide`. Its only slot is an optional title of up to 80 characters, which defaults to "Questions from the room". See [Building blocks](/agents/blocks/).
+
+While the deck is live, the slide shows:
+
+- the five open questions with the most upvotes, with their counts, the number of questions, and **Open** or **Closed**;
+- one question at full size while you show it, with how many more are waiting;
+- **No questions yet** before anyone asks, **Questions are closed** after you close them, or **Questions are off**.
+
+When the deck isn't live, the slide says that questions from the room appear here.
+
+## What the big screen shows
+
+The question card, the Q&A slide's questions and the floating reactions show only in a window signed in as a person who can present the deck, such as the audience window of the presenter view. Someone else who opens the deck's link sees neither.
+
+Reactions float up the right edge of the slide for about two and a half seconds. At most 30 float at once, and the rest fold into a "+N" chip. With reduced motion turned on in the system, every reaction shows as a chip.
+
+## Who can run Q&A
+
+The deck's owner, and people the deck is shared with as **Can edit**, can moderate and change the settings, signed in as themselves. See [Sharing](/ui/sharing/).
+
+An agent with edit access can read the questions with `get_questions` and change the settings with `update_qa`. It can't approve, hide, answer or show a question. `get_deck` returns the Q&A settings and each session's reaction totals for each slide.
+
+## Anonymity
+
+- Guests give no name and make no account. A name shows only when a guest chooses one for a question.
+- No question, upvote or reaction carries the guest's ID. Nobody, including you, can list who asked or who upvoted.
+- Phones get the upvotes only of questions the room may see, not hidden or waiting ones.
+- Reactions are kept as totals for each session, slide and emoji, never as one record per tap.
+
+## Limits
+
+| What | Limit |
+|---|---|
+| Question | 200 characters |
+| Name on a question | 30 characters |
+| Questions per guest | 3 a minute |
+| Upvote changes per guest | 30 a minute, counted apart from poll answers |
+| Reactions per guest | 10 in 5 seconds |
+| Floating reactions on the big screen | 30 at once |
+| Questions on the Q&A slide | The top 5 |
+
+When a guest goes over a limit, the phone asks them to wait. Reaction totals are saved every 5 seconds and when the session ends, so a server restart can lose up to 5 seconds of reactions.
+
+## In the PDF
+
+A PDF of the deck prints the Q&A slide with the top five questions from the last talk. See [Deck page](/ui/deck/#download-a-pdf).
+
+## Related
+
+- [Audience join](/ui/audience-join/): how guests join.
+- [Polls](/ui/polls/): live multiple-choice polls.
+- [Word cloud and open text](/ui/word-cloud-open-text/): free answers from the room.
+- [Presenter view](/ui/presenter-view/): the presenter window and phone remote.

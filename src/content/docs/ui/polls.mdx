@@ -14,6 +14,8 @@ A poll uses the `poll` layout, with one poll per slide.
 - A **question** of up to 120 characters.
 - **Two to eight options**, each up to 60 characters. Two options can't have the same text.
 
+A poll can also ask an open question, with no options, that guests answer in their own words. See [Word cloud and open text](/ui/word-cloud-open-text/#open-questions-on-a-poll-slide).
+
 An agent adds the poll with `add_slide`, which sets the question and options. Its other settings are set with `update_poll`, which is refused while a round is open. The presenter window shows the settings but doesn't change them.
 
 The settings are:
@@ -30,7 +32,8 @@ The settings are:
 A poll moves through three states: not open yet (the presenter window calls it **Draft**), **Open** and **Closed**.
 
 - By default, a poll **opens when you reach its slide**, the first time in that live session. If it opens by hand, press **Open poll** when you're ready. Only one poll can be open at a time.
-- It **closes when you press Close poll, or move to another slide**. Coming back to the slide doesn't reopen it. Use **New round**.
+- It **closes when you press Close poll, or move to another slide**.
+- Coming back to a poll that opens on arrival **reopens its round**, with the answers it already had, so the poll is open whenever you are on its slide. **Close poll** pressed on the slide holds until you leave it. A poll that opens by hand stays closed when you come back.
 - Ending the live session closes an open poll.
 - **Reveal results** shows the counts to the room while the poll is open, if the room can't see them yet.
 - **Show answer** marks the correct option. It's available after the poll closes, if the poll has a correct answer.
@@ -48,7 +51,7 @@ New round has no key.
 
 The phone remote has the same controls in a strip under the slide preview. If an action is refused, its message shows above the strip, and a dismiss button clears it.
 
-Only the deck's owner, signed in as a person, can run a poll from the presenter window or the phone remote. An agent working for the owner can open and close a poll on a live deck, with `open_poll` and `close_poll`, and read its results. It can't reveal results, show the answer or start a new round.
+Only a person who can present the deck, signed in as themselves, can run a poll from the presenter window or the phone remote: the owner, or someone the deck is shared with as **Can edit**. An agent working for one of them can open and close a poll on a live deck, with `open_poll` and `close_poll`, and read its results. It can't reveal results, show the answer or start a new round.
 
 ## What guests see on their phones
 
@@ -88,3 +91,9 @@ A guest who joins after the poll closes can't answer it.
 ## Privacy and counts
 
 Polls keep totals only. Nobody can see who picked what, and the server never sends a guest counts they aren't allowed to see.
+
+## Related
+
+- [Word cloud and open text](/ui/word-cloud-open-text/): answers in the room's own words.
+- [Q&A and reactions](/ui/qa-reactions/): questions and emoji reactions from the room.
+- [Audience join](/ui/audience-join/): how guests join.

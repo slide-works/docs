@@ -19,7 +19,7 @@ SlideWorks has not had a numbered release yet. These notes list what is on the m
 - Three built-in templates: Talk, Workshop and Update.
 - Four built-in palettes: Cobalt (the default), Ember, Plum and Midnight. Each palette passes a contrast check.
 - A look is a template plus a palette. Change it from the deck's **Look** panel.
-- 19 layouts, from the title and divider slides to charts, timelines and tables.
+- 31 layouts: 4 dark, 23 content and 4 live (join, poll, Q&A, word cloud and open text). See [Building blocks](/agents/blocks/).
 - A share card for each deck.
 
 ## Presenter view and phone remote
@@ -44,10 +44,68 @@ SlideWorks has not had a numbered release yet. These notes list what is on the m
 - The presenter opens and closes the poll, reveals the counts, shows the correct answer, and starts a new round.
 - Earlier rounds are kept, and agents can read their results.
 
-## Coming soon
+## Q&A, reactions, word clouds and open text
 
-- Audience questions and reactions. They are not available yet.
-- Uploaded templates and more palettes.
+- Audience Q&A: guests ask and upvote questions, anonymously or with a name. You can require approval, hide questions, put one on the big screen or a Q&A slide, and mark it answered. See [Q&A and reactions](/ui/qa-reactions/).
+- Emoji reactions: five reactions on guests' phones float up the big screen, with a counter in the presenter window.
+- Word cloud and open-text slides: the room answers in their own words, live on the big screen, and you can hide entries. See [Word cloud and open text](/ui/word-cloud-open-text/).
+- Polls can ask an open question, answered as free text or as a word cloud.
+- A poll that opens on arrival reopens, with its answers, when you come back to its slide.
+
+## Decks, sharing and presenting
+
+- Share with people as **Can view** or **Can edit**. People with Can edit can open the deck page, change the deck, present and go live. Only the owner changes sharing.
+- Share emails, with an unsubscribe link, and limits on how many new people you can add.
+- A profile page: display name, colour, photo, time zone, connected agents and signed-in devices.
+- **Download PDF**: one page per slide, every reveal shown, with the last talk's poll, word-cloud, open-text and Q&A results.
+- Blackout works in your own player while the deck is live.
+- The phone remote has a Join code switch for the join bar.
+
+## Custom templates
+
+- Make your own template from a built-in one or an uploaded bundle: fonts, logos, title art, your own palette (optionally locked), chrome defaults and up to 12 custom layouts.
+- Publish in versions. Decks stay on the version they were made with until you choose **Update this deck** or **Update my N decks**, or an agent calls `set_look` with `template_version`.
+- Share a template as private, with named people or with anyone with the link, and archive it when it's done.
+- Agents make and publish templates with `create_template`, `upload_asset`, `update_template`, `get_template` and `publish_template`. Only a person can confirm font rights, approve a custom layout or archive a template.
+- See [Custom templates](/agents/custom-templates/).
+
+## Agents and MCP
+
+- All 43 tools are in the [Tool reference](/agents/tools/).
+- Add many slides in one call (`add_slides`), check a slide's fit without saving it (`validate_slide`), rename a deck (`set_title`), replace its parts (`set_parts`) and upload up to 30 images at once (`upload_images`).
+- `check_deck` renders slides and reports overflow, fit, small text, low contrast, image and alt-text problems, in each translation language too. `preview_deck` returns rendered images and the same findings. See [Checking a deck](/agents/checks/).
+- Bring in a PowerPoint or HTML deck with the import guide (`import_guide`). See [Importing a deck](/agents/import/).
+- `create_deck` can copy another deck's look (`like`). `set_look` sets custom colours on one deck and the `topBar`, `joinBar`, `captions` and `captionsLanguage` chrome. `set_sharing` adds, changes or removes one person with read or write access.
+
+## Slide translations
+
+- Turn translations on for a deck, choose its primary and translation languages, and see how much is translated on the deck page's **Translations** card.
+- Agents write the translations with `translate_slides`. Slide translations don't need a translation model on the server.
+- Guests pick their language from a chip on the audience page. It starts in the phone's own language when the deck offers it.
+- The presenter window's top bar shows **Reading in**: how many guests read in each language.
+- See [Slide translations](/ui/translations/).
+
+## Live subtitles
+
+- The speaker's phone app turns speech into text on the phone; no audio is uploaded. Lines go to guests' phones and, with **Captions** on, to the big screen.
+- Each guest reads subtitles in the language they read the slides in. A line that can't be translated shows as heard, marked "not translated".
+- The big screen has a captions language: **As spoken**, or any of the deck's languages. It shows the line still being spoken under the last finished line.
+- Choose the subtitles microphone: Automatic, the phone, wired, USB or Bluetooth.
+- Thai joins English as a speech language, and a speaker can listen for both at once.
+- A **Subtitle corrections** card on the deck page fixes names the phone mishears, and optional server-side cleanup removes fillers.
+- Admins manage speech models on the **Speech to text** tab of `/admin/translations`.
+- The phone app is coming soon to the App Store and Google Play.
+- See [Live subtitles](/ui/subtitles/).
+
+## Running SlideWorks
+
+- Translated subtitles use translation models you run yourself, on CPU. See [Translation models](/start/translation-models/).
+- Run more than one instance on Postgres, Redis and a shared S3 or Postgres blob store. See [Run more than one instance](/start/scaling/).
+- Sign in through an identity-aware proxy instead of Google, and let agents act for a person named by a gateway header on `/mcp`. See [Sign-in and approvals](/start/sign-in/).
+- Share emails go out over any SMTP server, with limits on how many people one person can add and how many emails one address gets.
+- Join links open the phone app when the server sets `SLIDEWORKS_APPLE_APP_ID` and `SLIDEWORKS_ANDROID_CERT_SHA256`.
+- A password account fenced to one email, for app-store reviewers.
+- Every setting is in the [Configuration reference](/start/configuration/).
 
 ## Layout additions
 
