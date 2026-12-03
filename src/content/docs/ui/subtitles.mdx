@@ -1,0 +1,259 @@
+---
+title: "Live subtitles"
+description: "Turn what you say into subtitles on the big screen and on your guests' phones, in each guest's own language."
+---
+
+Live subtitles turn what you say into lines of text while you talk. Your phone listens and turns your speech into text on the phone itself. The lines go to the big screen, if you turn it on, and to the phones of guests who have joined, in each guest's own language.
+
+## What you need
+
+- **The SlideWorks phone app** on the phone you speak near. Speech recognition runs in the app only, not in a browser. The app is coming soon to the App Store and Google Play.
+- **A live talk.** Open the presenter view on the laptop and press **Go live**, so guests can join. See [Audience join](/ui/audience-join/).
+- **The speech model for the language you speak, and the voice detection model,** on the phone. The app downloads them the first time. See [Start subtitles](#start-subtitles).
+- **For translated subtitles,** a translation model on the server, and the deck's [slide translations](/ui/translations/) turned on with the languages your guests read. Without a translation model, guests who read another language get the words as heard, marked "not translated". See [Translation models](/start/translation-models/).
+
+## Languages you can speak
+
+The phone can listen for a language when the server has an active speech model for it. A new server comes with these:
+
+| Language | Speech model | Licence |
+|---|---|---|
+| English | Parakeet TDT 0.6B v3 | CC-BY-4.0 |
+| Thai | Typhoon ASR 115M | CC-BY-4.0 |
+
+The phone also needs the Silero voice detection model (MIT licence), whatever language you speak.
+
+Subtitles can be translated into any language a deck can be offered in. See [Slide translations](/ui/translations/#languages).
+
+## Start subtitles
+
+1. Sign in to the phone app with an account that can present the deck.
+2. Under **Presenting now**, tap the talk. It is listed while its presenter window or audience window is open. The phone opens speaker mode.
+3. Tap **Subtitles**. The **Live subtitles** setup sheet opens.
+4. Under **Listening for**, choose the languages you will speak. Only English is on at first.
+5. Get each model the sheet lists. Each row shows the model and its size. Tap **Get on Wi-Fi** to download it. Each row downloads on its own, when you tap it.
+6. Choose the **Microphone**. See [Choose the microphone](#choose-the-microphone).
+7. Tap **Start subtitles**. The phone asks for the microphone the first time.
+
+**Start subtitles** stays disabled until every listed model is on the phone, and while the microphone is refused. If the phone isn't on Wi-Fi, a row says **Waiting for Wi-Fi**. Tap **Use mobile data**, then **Download**, to download it now instead.
+
+To get models before the day of the talk, open **Speech models** in the app's settings and tap **Get on Wi-Fi** on each one.
+
+### Speaking two languages
+
+Turn on both **English** and **ไทย** under **Listening for** if you switch between English and Thai. Both models then decode each phrase, and the line goes to the one more sure of what it heard. Each line carries the language it was heard in.
+
+Running both models uses more battery. Turn a language off to run one model.
+
+## While subtitles run
+
+Tap **Subtitles** again to open the **Live subtitles** sheet. It shows:
+
+- **Just heard**: the last lines, each tagged with the language it was heard in.
+- **Listening for**: the languages the phone is listening for. A language whose model isn't on the phone can't be turned on here.
+- **Microphone**: the microphone in use.
+- **Captions on the big screen**: the switch for the room's screen, and its language. See [The big screen](#the-big-screen).
+- **Keep the transcript**: off by default. See [Privacy](#privacy).
+- **Corrections**: the deck's corrections list, read-only. See [Corrections](#corrections).
+- **Reading**: how many guests read in each language, such as `Reading EN 12 · ไทย 5`.
+- **Pause · off the record**, **Resume** and **Stop**.
+
+On the laptop, the presenter window's top bar shows a subtitles chip while subtitles are on:
+
+| Chip | Means |
+|---|---|
+| **Subtitles · EN · Sam's phone** | Running, listening for English, on Sam's phone. |
+| **Subtitles paused** | You paused subtitles. |
+| **Paused · Sam left the app** | The phone left the app or locked. |
+| **Paused · control moved to Sam** | Another phone took control of the talk. |
+| **Phone offline · catching up** | The phone lost its connection. |
+
+### Pause, resume and stop
+
+- **Pause · off the record** stops subtitles at once. Nothing you say is turned into text until you tap **Resume**. Guests see "Sam paused subtitles".
+- **Stop** turns subtitles off. The subtitles disappear from guests' phones and the big screen. Tap **Subtitles** to start again.
+
+## Choose the microphone
+
+The **Microphone** row lists **Automatic** and each microphone connected to the phone: the phone's own (**This phone**), a wired headset, a USB microphone or a Bluetooth headset.
+
+- **Automatic** lets the phone pick.
+- Your choice is kept on this phone for later talks.
+- You can change it while subtitles run. The phone starts listening again through the new one.
+- If the microphone you chose isn't connected, the phone says so and picks one itself until it is.
+
+The list is read again each time you open the sheet, so a microphone you connect afterwards shows up.
+
+## The big screen
+
+The big screen shows subtitles only while the deck's **Captions** switch is on. It is off by default. The switch is in two places:
+
+- **Captions** in the live chip on the laptop, next to **Join bar**, in the player's control bar or in the presenter window's top bar. It shows **CC** where there isn't room.
+- **Captions on the big screen** in the phone's **Live subtitles** sheet.
+
+Both change the same setting. The big screen draws subtitles in the window that is signed in as the deck's owner, such as the audience window of the presenter view, above the join bar.
+
+### What the big screen shows
+
+- While you are speaking, it shows the last finished line and, under it, the line still being spoken. The line still being spoken changes as the phone hears more, and its finished line replaces it when the phrase ends.
+- When you stop speaking, it shows the last two finished lines.
+
+### The captions language
+
+While **Captions** is on and the deck's translations are on with at least one language, a language picker sits next to the switch. On the phone it is a row of chips under the switch.
+
+- **As spoken**, the default, shows the lines as heard.
+- Any of the deck's languages, its primary language included, shows the finished lines translated into that language. An English talk can show Thai on the big screen.
+
+The line still being spoken always shows as heard, because only finished lines are translated.
+
+The picker lists the deck's languages whether or not the server has a translation model for them. If a translation fails, or the server has no translation model, the big screen shows the line as heard. See [Translation models](/start/translation-models/#what-happens-with-no-models).
+
+If you remove the chosen language from the deck, or turn the deck's translations off, the big screen goes back to **As spoken**.
+
+An agent can set the same switch and language with `set_look`. See [Agent tools](/agents/tools/).
+
+## Lines in progress and finished lines
+
+The phone cuts your speech into phrases:
+
+- About half a second of silence ends a phrase.
+- A phrase is at most 7 seconds. If you never pause, the phone cuts at the quietest moment near the end, so a finished line still arrives every 5 to 7 seconds.
+- While a phrase grows, the phone decodes it again about every 600 milliseconds to make the line still being spoken.
+
+A **finished line** is the phone's final text for a phrase. Only finished lines are cleaned up and translated. A sent line rarely changes afterwards. See [Late cleanup](#late-cleanup).
+
+The **line still being spoken** is raw, as heard. It goes only to the big screen and to guests who read the language you are speaking.
+
+## What guests see
+
+Guests read subtitles on the audience page in their phone's browser, under the slide. They read in the language they chose for the slides. See [Guests choose a language](/ui/translations/#guests-choose-a-language).
+
+- Guests who read the language you are speaking see the line still being spoken, in grey, under the last two finished lines.
+- Guests who read another language see translated finished lines only. The strip's header says **Subtitles · translated from English**.
+- With the deck's translations off, every guest reads in the deck's primary language.
+- A guest who joins mid-talk, or switches language, first gets the last 3 finished lines in their language, so the strip isn't blank until you next speak.
+- **Hide subtitles** hides the strip, and **Show subtitles** brings it back. The choice lasts for that phone's session.
+- On a phone turned sideways, the last lines sit over the bottom of the slide.
+
+When subtitles aren't running, the strip says why: "Sam paused subtitles", "Subtitles paused" when your phone left the app or control moved, or "Sam's phone is reconnecting".
+
+### "Not translated"
+
+If a line can't be translated for a guest's language, the guest gets the line as heard, with a small **not translated** marker. That happens when:
+
+- the server has no translation model, or none for that pair of languages;
+- the translation model is down;
+- the translation took too long.
+
+The server operator can see why in the server log. See [Find out why a line wasn't translated](/start/translation-models/#find-out-why-a-line-wasnt-translated).
+
+## Who controls subtitles
+
+One phone holds control of a live talk. Opening the talk on a phone takes control at once, with no prompt.
+
+- The phone that had control stays on the talk, read-only, with "Sam took control" and a **Take control** button to take it back.
+- Subtitles pause on the phone that lost control. The new phone starts them again by itself if its models are ready and its microphone is allowed. Otherwise guests see "Subtitles paused" until you start them on the new phone.
+- The presenter window names the account that holds control, not the phone. Two phones signed in as the same person show the same name.
+
+## When things go wrong
+
+- **The phone leaves the app or locks.** Subtitles stop and guests see "Subtitles paused". Start them again when you are back in the app.
+- **The connection drops.** The phone keeps listening and queues the lines. When it reconnects, it sends only the last 30 seconds, so guests don't get a flood of old lines. If the phone doesn't come back within 10 minutes, the server turns subtitles off.
+- **A model is missing.** Tapping **Subtitles** opens the setup sheet with the missing model's row. Get it there.
+- **The microphone isn't allowed.** The setup sheet says "SlideWorks can't hear you. Allow the microphone in Settings."
+
+## Cleanup and corrections
+
+Speech recognition slips. It hears "cube control" for `kubectl`, and it writes down "um" and false starts. SlideWorks has two ways to fix lines on the server before they are translated, so the subtitles in every language read closer to what you meant. Both work on text only. Audio never leaves the phone.
+
+### Cleanup
+
+Cleanup runs only when the server operator has set up a cleanup model. With none, lines go out as heard, with the deck's corrections applied.
+
+When cleanup runs, it fixes each finished line:
+
+- It fixes technical terms against the current slide's text, and keeps code and product names as they are.
+- It removes fillers and false starts. A line that is only noise is dropped, and nothing is sent for it.
+- It reads the talk's recent lines for context.
+
+Cleanup gets about 800 milliseconds a line. If it is slower, or fails, the line goes out as heard, with the corrections applied. The line still being spoken is never cleaned.
+
+For Thai, the server also puts a space between Thai and Latin letters or digits, and squashes a repeated `ๆ` to one. A line left empty is dropped.
+
+### Late cleanup
+
+If cleanup misses its 800 milliseconds but finishes within a few seconds, and its text is different, the line is sent again. Guests' phones swap the line in place, with no animation. A line no longer on screen isn't changed. This is the only way a sent line changes.
+
+### Corrections
+
+Each deck has a corrections list of **heard** and **meant** pairs, for the names the phone always gets wrong. Only the deck's owner can edit it.
+
+1. On the deck page, find the **Subtitle corrections** card.
+2. Select **Add correction**. Type what the phone hears in the first box and what you meant in the second.
+3. Save the list.
+
+The card suggests up to 30 technical-looking terms from the slides, such as inline code, camelCase words, and words with a dot, underscore or slash. Select one to add a row with it as the meant value, then type what the phone hears.
+
+- A deck can have up to 100 pairs. Each side is 1 to 80 characters.
+- Each **heard** value can appear once, ignoring case.
+- Each saved change appears in the deck's activity.
+
+With cleanup on, the pairs are hints to the cleanup model. With cleanup off, or when it falls back, they are plain replacements: whole words, ignoring case, longest first.
+
+The phone's **Live subtitles** sheet shows the list read-only.
+
+## Speech models
+
+Admins manage the speech models on the **Speech to text** tab of `/admin/translations`. The phone reads the list of active models from the server, so a model can be swapped without a new app release.
+
+The tab lists the models by the language they hear, with the voice detector last. Each row shows the model's size, licence and when it was added.
+
+- **Make active** makes a model the one in use. Each language has one active speech model, and there is one active voice detector.
+- **Remove** removes a model. You can't remove an active model until another one is active in its place.
+- **Add a model** takes the model's id, its purpose (**Speech to text** or **Voice detector**), its engine and model type, its languages, its licence, and its files. Each file has a role, a name, an HTTPS URL, its size in bytes and its SHA-256. The phone checks every file it downloads against its SHA-256. The files can be on Hugging Face or your own storage.
+
+The phone runs only speech models of type `nemo_transducer` with `encoder`, `decoder`, `joiner` and `tokens` files. A model of another type can be added, but fails on the phone.
+
+A new server fills the list once from its built-in seed. A server that already had speech models before the Thai model shipped doesn't get it. Add it on this tab and make it active.
+
+To try a new model, add it, make it active for its language, run a talk, and compare it in the latency table.
+
+## Latency
+
+How fast a line reaches guests depends on the pauses in your speech, the phone, the cleanup model and the translation model:
+
+- A finished line arrives after about half a second of silence, or at most every 7 seconds.
+- Cleanup, when it is set up, adds up to about 800 milliseconds.
+- Translation adds the translation model's time for one line. The server operator sets how long it may take. See [Set Parallel and TimeoutMs](/start/translation-models/#set-parallel-and-timeoutms).
+
+Guests who read the language you are speaking see the line still being spoken, so they read along while you talk.
+
+The **Speech to text** tab has a latency table for the last 30 days, one row per pair of speech model and translation model, in milliseconds:
+
+| Column | What it measures |
+|---|---|
+| Lines | Lines delivered |
+| Speech p50 | Time the phone took to decode a phrase, median |
+| Translate p50, p95 | Server time to translate one line into one language |
+| Send p50, p95 | Server time to hand one line to the audience connection for one language. It doesn't include the network to guests' phones. |
+| Not translated % | Deliveries that fell back to the line as heard |
+
+Under it, a **Cleanup** table shows each cleanup model's lines, its time at p50 and p95, and the share of lines **Cleaned**, **Dropped** as noise, or that **Fell back** because cleanup timed out or failed.
+
+There are no fixed targets. Use the tables to compare models in real talks.
+
+## Privacy
+
+- **No audio is stored or uploaded.** Speech is turned into text on the phone.
+- **The transcript is kept only when you turn on Keep the transcript.** It is off by default. While it is on, the text of each finished line is stored, as heard, including lines cleanup dropped as noise. The line still being spoken is never stored. Nothing in SlideWorks shows or exports a kept transcript yet.
+- **Cleanup sends only text,** never audio, and only to the cleanup model the server operator set up.
+- **Caption text isn't logged.** The server logs only ids, lengths, outcomes and timings.
+- **Pause** stops subtitles at once, at any point in the talk.
+
+## Related
+
+- [Slide translations](/ui/translations/): the deck's languages, which subtitles are translated into.
+- [Translation models](/start/translation-models/): the server side of translation.
+- [Presenter view and phone remote](/ui/presenter-view/): the presenter window and its live chip.
+- [Audience join](/ui/audience-join/): how guests join a live talk.

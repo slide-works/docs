@@ -1,0 +1,129 @@
+---
+title: "Slide translations"
+description: "Offer a deck in more than one language, so guests can read the slides on their phones in the language they choose."
+---
+
+Slide translations let guests read a deck's slides on their phones in another language. You write each language's translations ahead of the talk, usually with an agent, and SlideWorks stores them with the deck. During a live talk each guest picks a language, and their phone shows the slides in it.
+
+Slide translations don't need a translation model on the server. They are written ahead of time, not translated during the talk, so a deck can show Thai slides on a server with no model. Translation models are only for [live subtitles](/ui/subtitles/) and audience questions. See [Translation models](/start/translation-models/).
+
+## Languages
+
+A deck has one **primary language**, the language its slides are written in, and a list of **translation languages** it is offered in. A deck can use any of these:
+
+| Language | Code |
+|---|---|
+| English | `en` |
+| Spanish | `es` |
+| French | `fr` |
+| German | `de` |
+| Italian | `it` |
+| Portuguese | `pt` |
+| Dutch | `nl` |
+| Indonesian | `id` |
+| Malay | `ms` |
+| Vietnamese | `vi` |
+| Thai | `th` |
+| Japanese | `ja` |
+| Korean | `ko` |
+| Chinese (Simplified) | `zh-Hans` |
+| Chinese (Traditional) | `zh-Hant` |
+| Cantonese | `yue` |
+
+The primary language is what the big screen, the presenter window and the speaker notes use. It is also what every other language falls back to. The big screen always shows the slides in the primary language.
+
+## Turn translations on
+
+Anyone who can edit the deck can turn its translations on. On the deck page, find the **Translations** card.
+
+1. Turn on the **Translations** switch.
+2. Under **Primary language**, choose the language the slides are written in.
+3. Under **Add a language**, choose each language to offer. Each one is added as you choose it.
+
+While translations are off, the card says the guests see the slides in the primary language only.
+
+An agent can do the same with `set_translations`. It takes the deck, and any of `enabled`, `primary` and `languages`. Only what you give changes. See [Agent tools](/agents/tools/).
+
+- Turning translations off keeps the stored translations. Turning them on again brings them back.
+- **Remove** takes a language off the list, and keeps its translations.
+- Each change is saved at once. If a save fails, the card says so and keeps the last saved settings.
+
+## The Translations card
+
+While translations are on, the card lists each translation language with:
+
+- its own name over its English name, such as **ไทย** over **Thai**;
+- a bar showing how much of the deck is translated;
+- a count of translated lines, such as `23 of 24`;
+- **complete** when every line is translated, or what is left, such as `1 missing · slide 5` or `2 out of date · slides 3, 7`;
+- a **Remove** button.
+
+A **line** is one piece of slide text, such as a title, a bullet or a table cell. Each line of each slide has its own translation.
+
+A translation is **out of date** when someone changes the line's text in the primary language after it was translated. It stays stored, but the slide shows the primary text for that line until it is translated again.
+
+## Translate the slides
+
+The app has no screen for typing translations. An agent writes them with `translate_slides`, one language at a time:
+
+1. Ask your agent to translate the deck, for example "Translate this deck into Thai and Japanese". Translations must be on, with the language on the deck's list. The agent can do that with `set_translations` first.
+2. The agent reads the lines that need translating with `get_deck` and a `language`. Each slide lists its lines, with the primary text, the stored translation and whether it is current, out of date or missing.
+3. The agent writes the translations with `translate_slides`: the language, and for each slide its number, the revision it read and the translated lines. A line set to `null` clears its translation.
+
+`translate_slides` writes everything or nothing:
+
+- It refuses the call if a slide changed since the agent read it. The agent reads the slide again and retries.
+- It checks that each translated line fits its slide, with the widths of the language's script.
+- It takes up to 50 slides a call.
+- It refuses the primary language. Change the slides themselves to change the primary text.
+
+Each call appears in the deck's activity, such as "translated 4 slides into Thai". The Translations card updates when the deck changes.
+
+See [Agent tools](/agents/tools/) for the tools.
+
+## Check a deck in a language
+
+- **Preview in** on the Translations card lists the deck's languages. Choose one to open the player in that language in a new tab. Any missing or out-of-date line shows in the primary language.
+- An agent can run `check_deck` and `preview_deck` with a `language`, to find text that overflows or doesn't fit in that language. With translations on and no `language`, `check_deck` checks the primary language and then each translation language.
+
+## Guests choose a language
+
+While a deck's translations are on, guests who join the live talk get a language chip next to **Live** at the top of the audience page. It shows the language they read in, such as **EN** or **ไทย**.
+
+Their phone starts in:
+
+1. the language they picked earlier in this session, if the deck still offers it;
+2. otherwise, the first of the phone's own languages that the deck offers;
+3. otherwise, the primary language.
+
+When the phone starts in its own language, a line says "Showing the slides in ไทย." with **Change**. It shows once a session.
+
+To switch, the guest taps the chip. The **Read the slides in** sheet lists the primary language and each translation language, in their own names, with how much of the deck is translated: **Complete**, or a share such as **80% translated**. Tapping a language moves the phone to it. If the switch fails, the sheet says "Couldn't switch language. Try again." and the phone stays where it was.
+
+The choice applies to that phone only. It also sets the language the guest reads [live subtitles](/ui/subtitles/#what-guests-see) in.
+
+While translations are off, guests get no chip and read the slides in the primary language.
+
+## Reading in
+
+While the talk is live and the deck's translations are on, the presenter window's top bar shows **Reading in**: how many guests are connected now in each language, such as `Reading in EN 12 ไทย 5`.
+
+- It shows up to 4 languages, and `+2` for the rest. Where the top bar is short of room, it shows 2.
+- A guest counts once in each language their open pages read in.
+
+The phone app's **Live subtitles** sheet shows the same counts.
+
+## A slide without a translation
+
+A guest never sees a blank line. Any line that is missing, or out of date, shows in the primary language instead.
+
+- Under the slide, the guest's phone says how many lines on it are in the primary language, such as "2 lines on this slide are in English".
+- A highlighted phrase that isn't in the translated text is dropped, so the slide shows without that highlight.
+- A slide with no current translation in the language looks the same as in the primary language.
+
+## Related
+
+- [Live subtitles](/ui/subtitles/): subtitles in each guest's language.
+- [Audience join](/ui/audience-join/): how guests join and what they see.
+- [Presenter view and phone remote](/ui/presenter-view/): the presenter window's top bar.
+- [Translation models](/start/translation-models/): the server side of translation, for subtitles and questions.
