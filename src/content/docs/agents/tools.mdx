@@ -79,7 +79,7 @@ With translations on, `check_deck` checks the primary language and every transla
 | `list_palettes` | Lists palettes: name, label, the words it answers to, swatch, colour tokens, default flag and contrast result. | `size` (number of swatch colours), `colour` (a word such as a colour name or a mood) |
 | `set_look` | Changes a deck's template, palette, logo, draft mark, chrome, template version or custom colours. Give only what changes. | `deck`, `template`, `palette`, `logo` (an uploaded image id, or null), `draft`, `chrome`, `template_version` (a number, or `latest`), `colors` (null clears them) |
 
-`set_look`'s `chrome` takes any of `tracker` (true or false), `footer` (`author`, `date` or `off`), `progress` (true or false), `topBar` (`accent` or `none`), `captions` (true or false) and `captionsLanguage` (a language code, or null). `captions` shows what the speaker says as words on the big screen, and `captionsLanguage` is the language they are shown in there; null shows the words as heard. A `tracker`, `footer`, `progress` or `topBar` key set to null goes back to the template's default.
+`set_look`'s `chrome` takes any of `tracker` (true or false), `footer` (`author`, `date` or `off`), `progress` (true or false), `topBar` (`accent` or `none`), `captions` (true or false) and `captionsLanguage` (a language code, or null). `captions` shows what the speaker says as words on the big screen, and `captionsLanguage` is the language they are shown in there; null shows the words as heard. See [Live subtitles](/ui/subtitles/). A `tracker`, `footer`, `progress` or `topBar` key set to null goes back to the template's default.
 
 A template that locks its palette refuses another palette. `set_look` returns a warning for each slide whose layout isn't in the template. Moving a deck to another template version doesn't rewrite its slides, and moving back to an older version is allowed. See [Templates and palettes](/agents/templates/).
 
@@ -134,6 +134,8 @@ See [Sharing](/ui/sharing/).
 
 ## Translations
 
+What translations do for a deck and its guests is in [Slide translations](/ui/translations/).
+
 | Tool | What it does | Key inputs |
 |---|---|---|
 | `set_translations` | Turns a deck's slide translations on or off, sets its primary language and chooses the languages it is offered in. Give only what changes. Returns a sentence and the settings, with each language's code, name and how many lines are current, stale or missing. | `deck`, `enabled`, `primary` (such as `en`), `languages` (such as `["es","th"]`) |
@@ -166,7 +168,7 @@ An agent can open and close a poll, but can't reveal counts, show the answer or 
 
 ## Word clouds and open text
 
-A word cloud is a slide with the `word-cloud` layout, and an open-text question is a slide with the `open-text` layout. An agent adds them with `add_slide`. The answers come from the live session, never from the slots.
+A word cloud is a slide with the `word-cloud` layout, and an open-text question is a slide with the `open-text` layout. An agent adds them with `add_slide`. The answers come from the live session, never from the slots. What guests and the big screen see is in [Word cloud and open text](/ui/word-cloud-open-text/).
 
 | Tool | What it does | Key inputs |
 |---|---|---|

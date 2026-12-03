@@ -26,6 +26,10 @@ export const sidebar = [
         "link": "/start/production/"
       },
       {
+        "label": "Run more than one instance",
+        "link": "/start/scaling/"
+      },
+      {
         "label": "Configuration reference",
         "link": "/start/configuration/"
       },
@@ -67,11 +71,23 @@ export const sidebar = [
         "link": "/ui/audience-join/"
       },
       {
+        "label": "Live subtitles",
+        "link": "/ui/subtitles/"
+      },
+      {
+        "label": "Slide translations",
+        "link": "/ui/translations/"
+      },
+      {
         "label": "Polls",
         "link": "/ui/polls/"
       },
       {
-        "label": "Q&A and reactions (coming soon)",
+        "label": "Word cloud and open text",
+        "link": "/ui/word-cloud-open-text/"
+      },
+      {
+        "label": "Q&A and reactions",
         "link": "/ui/qa-reactions/"
       }
     ]
@@ -88,12 +104,24 @@ export const sidebar = [
         "link": "/agents/tools/"
       },
       {
+        "label": "Checking a deck",
+        "link": "/agents/checks/"
+      },
+      {
+        "label": "Importing a deck",
+        "link": "/agents/import/"
+      },
+      {
         "label": "Building blocks",
         "link": "/agents/blocks/"
       },
       {
         "label": "Templates and palettes",
         "link": "/agents/templates/"
+      },
+      {
+        "label": "Custom templates",
+        "link": "/agents/custom-templates/"
       }
     ]
   },

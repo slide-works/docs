@@ -17,7 +17,7 @@ Every call to translate then fails as not configured, and SlideWorks falls back 
 
 - Guests who read in another language get live subtitles as heard, with a "not translated" marker.
 - The big screen's captions language picker still offers the deck's languages. It lists the deck's translation languages, not the languages a model can reach. Pick Thai for an English talk and the big screen still shows English.
-- Slide translations are not affected. They are written ahead of time, by an agent or by hand, and stored with the deck, so a deck can show Thai slides on a server with no model.
+- [Slide translations](/ui/translations/) are not affected. An agent writes them ahead of time with `translate_slides`, and they are stored with the deck, so a deck can show Thai slides on a server with no model.
 
 If the big screen or a guest shows the heard words when you expected a translation, check this admin page first.
 
@@ -136,7 +136,7 @@ After SlideWorks restarts with a model configured:
    - **Unreachable for _n_ min** means SlideWorks can't reach `<Endpoint>/health`. Test the address from the SlideWorks host or container, for example with `curl <Endpoint>/health`. `llama-server` answers 503 while the model loads and 200 once it's ready.
 2. **Language pairs:** in the same tab, the map of every pair shows the pairs you need, such as `en` and `th`, going to a model. A pair marked "not translated" has no model that lists both its languages.
 3. **Try it:** in the **Try it** tab, translate a sentence. It should come back translated in about the time you measured.
-4. **A live talk:** with **Captions** on, set the big screen's language to one of the deck's languages and speak. Each finished line switches to that language. The line still being spoken stays as heard until its phrase ends.
+4. **A live talk:** with **Captions** on, set [the big screen's language](/ui/subtitles/)  to one of the deck's languages and speak. Each finished line switches to that language. The line still being spoken stays as heard until its phrase ends.
 
 ## Find out why a line wasn't translated
 
