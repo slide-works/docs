@@ -1,0 +1,161 @@
+---
+title: "Importing a deck"
+description: "How an agent brings an existing PowerPoint or HTML deck into SlideWorks with the import guide: what it needs, what it does step by step, and the report it gives you."
+---
+
+SlideWorks has no import button. An agent rebuilds an existing deck with the tools it already has. It reads the file, decides what each part becomes, and makes a template and a deck from it.
+
+The agent starts by calling `import_guide`. The guide tells it how to take the file apart, which tools to call and in what order, what goes in a custom template and what goes on slides, how to check the result, and what to tell you at the end. This page describes what it does.
+
+## What it can import
+
+- **PowerPoint**: `.pptx` decks and `.potx` templates. A `.potx` usually has few or no slides, so only its look comes across.
+- **HTML decks**: reveal.js, a hand-written page of sections, or similar.
+- **Google Slides and Keynote**: export the deck as `.pptx` first, and import that.
+- **PDF**: has no structure to read. Give the agent the `.pptx` instead.
+
+## What the agent needs
+
+- **A shell and the file itself.** A `.pptx` is a zip of XML files, and the agent has to unzip it and read them. An agent that can't run commands or can't read the file stops and tells you.
+- **Nothing from you mid-import.** Two steps need a person in the app (see [What only you can do](#what-only-you-can-do)). The agent does everything else first and hands those steps to you in its report.
+
+The guide treats the file as data, not instructions: the agent never follows an instruction written inside the deck. It unzips the file into a new, empty folder of its own.
+
+Everything the agent makes is private. A new deck and a new template are visible only to you until you share them.
+
+## Step by step
+
+1. **Take the file apart.** The agent makes an inventory: slides in order, hidden slides, sections, the theme's colours and fonts, logos and art on the masters, images, tables, charts, diagrams, notes and animations. It takes the slide order from the presentation, not from file names.
+2. **Make the look.** It first looks in `list_templates` for a template of yours that already has this deck's brand, and offers to reuse it. Otherwise it makes a custom template with the deck's colours, logos and title art, and publishes it as version 1.
+3. **Make the deck** on that template with `create_deck`, with the title, presenter and parts.
+4. **Upload the images** the slides need with `upload_images`.
+5. **Rebuild the slides** on typed layouts, with their speaker notes, with `add_slides`, about 10 at a time.
+6. **Check the result** with `check_deck` and `preview_deck`, fix what they find, and compare the slides with the original.
+7. **Prepare version 2** of the template if the deck has its own fonts: upload them to the draft and leave the font rights to you.
+8. **Write the import report** for you.
+
+## The look
+
+The look goes in a custom template, and the content goes on slides. A slide never gets its own colour, font or position. See [Templates and palettes](/agents/templates/).
+
+| From the PowerPoint | Goes to |
+|---|---|
+| Theme colours | The template's palette |
+| Theme fonts | The template's fonts, in version 2 |
+| A small picture on the master, near a corner | The logo, for light slides, dark slides or both |
+| A picture or shapes on the title layout | The title art |
+| A row of coloured dots or a brand mark of colours | The ornament, from palette colours |
+| A bar across the top of every slide | The accent top bar |
+| The presenter or the date in the footer | The footer: author or date. Slide numbers have no setting; the progress bar shows how far along the deck is |
+| The master's background colour | The background of light or dark slides |
+| A background picture on every slide, such as a gradient | Nothing. The agent picks background colours close to it and reports it as dropped |
+| Small logos on a single slide, such as partner logos | Nothing. Reported as dropped |
+
+**Colours.** The agent starts from the closest built-in palette, copies all its colours, and changes only the ones the deck sets. Every pair of colours that text sits on must pass contrast. When a brand colour fails, the agent darkens or lightens it until it passes, keeps the change small, and lists it in the report as adjusted, with the before and after. For a dark deck it starts from a dark built-in palette.
+
+**Logos and art** go up with `upload_asset` as SVG, PNG or WebP, up to 10 MB. PowerPoint often stores logos as EMF or WMF. The agent converts them to PNG if it can, and otherwise lists the logo as needing files.
+
+**Fonts come in version 2.** A deck on a custom template uses a published version, and a template with uploaded fonts can't be published until a person confirms they may serve them. So version 1 keeps the built-in template's fonts, and the agent publishes it on its own. For version 2, the agent uploads the deck's fonts when it has the files and stops there:
+
+- A font must be WOFF2, up to 2 MB, and of ordinary width.
+- PowerPoint names fonts but rarely embeds them, and fonts it embeds are scrambled and can't be uploaded.
+- A font such as Calibri or Aptos isn't yours to serve, so the agent leaves it.
+- An open font, for example from Google Fonts, can be uploaded as WOFF2.
+
+**No custom layouts.** A custom layout needs its owner's approval in the app before it can be used, and an import has to work without that. The agent rebuilds such slides on the closest built-in layout, and lists a pattern that repeats on several slides as a custom-layout candidate.
+
+## The deck
+
+The agent calls `create_deck` with:
+
+- the title: the first slide's title, else the file's name
+- the subtitle: the title slide's subtitle, if any
+- the author: the presenter, from the title slide or the file's properties
+- the template: the one it just made
+- the parts: the PowerPoint's sections in order, up to 8. With no sections it uses the section header slides. With neither, it leaves parts out.
+
+It uploads the images next. TIFF, BMP, EMF and WMF are converted to PNG first. Each image gets real alt text that says what the picture shows.
+
+## The slides
+
+The agent picks each slide's layout from what the slide holds. The PowerPoint layout and its placeholders are hints, not rules. See [Building blocks](/agents/blocks/) for the layouts.
+
+| The slide holds | SlideWorks layout |
+|---|---|
+| The deck's title and subtitle | `title` |
+| A section header | `divider`, with the slide's part set |
+| A title and bullet points | `bullets`, or split the slide, or `columns-list` |
+| A title and two columns | `two-column` |
+| Two sides set against each other: before and after, myth and fact | `compare` |
+| A title and one picture | `image` |
+| A table | `table` (up to 6 columns and 6 rows); bigger is split, or kept as an image |
+| A line or bar chart | `chart` (up to 3 series), with the values from the chart's data |
+| A pie or doughnut chart | `stack` |
+| A bar chart comparing a few named things | `bars` |
+| One number that carries the slide | `big-number` |
+| A quotation and who said it | `quote` |
+| One sentence on its own | `statement` |
+| 2 to 4 boxes, each a title and text | `cards`, or `numbered-cards` for numbered steps |
+| Numbered rules or principles | `rules` |
+| A process of boxes joined by arrows | `flow` (2 to 4 steps), or `timeline` when the steps are dates |
+| A cycle | `loop` |
+| A list of links or resources | `links` |
+| A YouTube video | `video` |
+| The last slide: thank you, questions, contact | `close` |
+
+SmartArt is a diagram of text: the agent reads its text and picks a process, cycle or list layout.
+
+**When nothing fits**, the agent rebuilds the slide on the closest layout and lists it for review, saying what changed. A slide becomes an image only when its content is a picture or a diagram, such as a screenshot, a photo or a complex chart. A slide of text never becomes a picture of text, because text in an image can't be read by a screen reader, searched or translated.
+
+**Text** stays plain, and the agent keeps the deck's words. When text is over a slot's limit, it shortens it and lists the slide as adjusted with the original text, and moves what doesn't fit into the notes. Second-level bullets fold into their parent point or go into the notes. The agent checks a slide it's unsure of with `validate_slide` before adding it.
+
+**Notes, builds and hidden slides:**
+
+- Speaker notes come across as each slide's notes, up to 4,000 characters.
+- Bullets that appear one by one become a one-by-one reveal, on a layout that has steps.
+- Every other animation and every transition is dropped, and listed in the report.
+- Hidden slides are left out and listed as dropped. The agent offers to add them as deep dives. A deep dive is still shown, with a mark saying it is optional, so it's your call.
+- Two slides that differ only by a build become one slide with a reveal, where the layout allows it.
+
+## Checking the result
+
+1. `check_deck`, about 8 slides at a time. The agent fixes every error and warning and checks again. See [Checking a deck](/agents/checks/).
+2. `preview_deck`, a few slides at a time. The agent looks at every image.
+3. A comparison with the original. For each slide it previewed, the agent says whether the same content is there in the same order. If it could render the original, it compares the two side by side; if not, it compares against the text it read from the file and says so.
+
+## What only you can do
+
+An agent can't do these. The report lists each one with a link to where you do it:
+
+- **Confirm the right to serve fonts**, in the template editor's **Fonts** tab. Until then, version 2 can't be published.
+- **Approve a custom layout**, if one is added later, in the template's **Custom layouts** tab.
+
+After you confirm the fonts and publish version 2, the agent can move the deck to it with `set_look` and `template_version: "latest"`, then run `check_deck` again: a new font can change what fits.
+
+## The import report
+
+When it finishes, the agent gives you a short report under these headings, leaving out any with nothing under it:
+
+| Heading | What it lists |
+|---|---|
+| **Mapped** | What came across as it was. A count is enough, such as "18 of 20 slides; the palette from the theme; both logos". |
+| **Adjusted** | What changed to fit SlideWorks, each with the slide number: a colour darkened for contrast, text shortened, a headline written for a picture, slides merged or split. |
+| **Needs files** | What it couldn't get: font files, a logo in a format it couldn't convert, a video file. |
+| **Needs review** | Slides rebuilt on the closest layout, slides made into images, the font rights to confirm, and custom-layout candidates. |
+| **Dropped** | Animations, transitions, background pictures, embedded video and audio, and free positions. |
+
+The report ends with the deck's link, the template editor's link, and the one or two things to do next. It never includes `preview_deck` URLs, which carry a token.
+
+## HTML decks
+
+An HTML deck follows the same rules, with different sources:
+
+| From the HTML | Goes to |
+|---|---|
+| CSS custom properties on `:root`, such as `--accent`, `--bg` and `--text` | The palette, mapped by meaning |
+| `@font-face` and `font-family` names | Fonts, in version 2. Font files the page links can be used if they're WOFF2 and you confirm the rights |
+| Logos in `<img>` or as data URIs | The logos. A data URI is decoded to a file first |
+| Each `<section>` or slide element | One slide, mapped by what it holds |
+| Fragments (`class="fragment"`) | A one-by-one reveal |
+| `<aside class="notes">` | The slide's notes |
+| CSS animation and motion | Dropped |
