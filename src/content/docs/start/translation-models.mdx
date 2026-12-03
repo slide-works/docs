@@ -1,0 +1,163 @@
+---
+title: "Translation models"
+description: "Run a translation model next to SlideWorks so live subtitles, the big screen and audience questions are translated."
+---
+
+SlideWorks translates live speech and audience questions with models you run yourself, on CPU. Each model is one [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` container on a private network. SlideWorks calls its OpenAI-compatible `/v1/chat/completions`, so nothing leaves your servers.
+
+Translation models are optional. Without one, SlideWorks runs as usual but translates nothing.
+
+## What happens with no models
+
+The **Models and pairs** tab of `/admin/translations` shows only this:
+
+> No translation models are set up on this server. Add them under `Translation:Models` in the server config. Until then nothing is translated.
+
+Every call to translate then fails as not configured, and SlideWorks falls back to the original text:
+
+- Guests who read in another language get live subtitles as heard, with a "not translated" marker.
+- The big screen's captions language picker still offers the deck's languages. It lists the deck's translation languages, not the languages a model can reach. Pick Thai for an English talk and the big screen still shows English.
+- Slide translations are not affected. They are written ahead of time, by an agent or by hand, and stored with the deck, so a deck can show Thai slides on a server with no model.
+
+If the big screen or a guest shows the heard words when you expected a translation, check this admin page first.
+
+## Choose a model
+
+Start with one model. Hy-MT2 1.8B supports every language SlideWorks offers and is called with the deck's glossary and context. The compose file also has TranslateGemma 4B, which you can add later as a second model to compare or to use for some language pairs.
+
+| Model | File | RAM | Languages | Licence |
+|---|---|---|---|---|
+| Hy-MT2 1.8B (Tencent) | `Hy-MT2-1.8B-Q4_K_M.gguf` | About 1.1 GB | All, including Cantonese (`yue`) | Apache 2.0 |
+| TranslateGemma 4B (Google) | `translategemma-4b-Q4_K_M.gguf` | About 2.5 GB | All but Cantonese; no glossary or context | Gemma Terms of Use |
+
+Download a Q4_K_M GGUF of the model from its model page on Hugging Face. Use the publisher's own repository where it has one, otherwise a GGUF conversion of it. Read the licence there.
+
+## Run it with Docker Compose
+
+This is the simplest setup: the model runs next to SlideWorks, on the same host. The compose file in `src` has the `llm-hymt2` and `llm-translategemma` services under the `translation` profile. They publish no ports, and they sit on an internal network that only SlideWorks joins.
+
+### 1. Copy the model file in
+
+The services read the GGUF files from the `llm-models` volume. Create the volume, then copy the file in once with a throwaway container:
+
+```bash
+docker compose --profile translation create
+docker run --rm -v src_llm-models:/models -v "$PWD":/in:ro alpine \
+  cp /in/Hy-MT2-1.8B-Q4_K_M.gguf /models/
+```
+
+Compose names the volume `src_llm-models` when run from `src`. `docker volume ls` shows the real name.
+
+### 2. Tell SlideWorks about the model
+
+In `docker-compose.yml`, uncomment the `Translation__DefaultModel` and `Translation__Models__0__*` lines on the `slide-works` service. Leave the `Translation__Models__1__*` lines commented out unless you run TranslateGemma too.
+
+```yaml
+- Translation__DefaultModel=hy-mt2-1.8b
+- Translation__Models__0__Id=hy-mt2-1.8b
+- Translation__Models__0__DisplayName=Hy-MT2 1.8B
+- Translation__Models__0__Endpoint=http://llm-hymt2:8080
+- Translation__Models__0__Adapter=HyMt2
+- Translation__Models__0__Languages__0=en
+- Translation__Models__0__Languages__1=th
+# ...one key per language, through Languages__15=yue
+- Translation__Models__0__TimeoutMs=4000
+- Translation__Models__0__Parallel=2
+```
+
+### 3. Start it
+
+```bash
+docker compose --profile translation up -d slide-works llm-hymt2
+```
+
+The model takes up to a minute to load. Then [check it works](#check-it-works).
+
+## Run it somewhere else
+
+Run the model somewhere else when SlideWorks doesn't run under the compose file: on a separate host, in Kubernetes or on a container platform. SlideWorks only needs an HTTP address for the model. Run:
+
+- **Image:** `ghcr.io/ggml-org/llama.cpp:server-b12375`, the llama.cpp release the compose file pins.
+- **Command:** `-m /models/Hy-MT2-1.8B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -c 4096 -np 2`.
+- **Model file:** the GGUF at the path `-m` names. Mount it read-only, or build it into an image based on the llama.cpp one.
+- **Resources:** CPU only, with the model's RAM plus a few hundred MB. Give it its own cores: decoding uses every core it gets, and sharing them with SlideWorks slows both down.
+
+Then set the same `Translation__*` settings on the SlideWorks container, with `Endpoint` set to the model's address:
+
+- Use the address SlideWorks reaches the model at, such as `http://llm-hymt2.translation.svc:8080` in Kubernetes or `http://10.0.0.5:8080` on a private network.
+- Give the base URL with no path. SlideWorks adds `/v1/chat/completions` and `/health` itself.
+- With more than one SlideWorks instance, every instance must reach the address. Each one checks the model's health on its own.
+
+`llama-server` has no sign-in, so anyone who can reach it can use it. Don't publish its port to the internet. Limit it to the SlideWorks hosts with a firewall rule or a network policy.
+
+## Settings
+
+The keys are standard .NET configuration, so they keep the double underscores and have no `SLIDEWORKS_` prefix. Each model is numbered from 0, and each language is its own key: `Translation__Models__0__Languages__0=en`, `Translation__Models__0__Languages__1=th`.
+
+| Key | What it does |
+|---|---|
+| `Translation__DefaultModel` | The model's `Id` that translates every pair with no override. It seeds the admin panel's default once. After that the admin panel owns the default and the per-pair overrides, and changes apply without a restart. |
+| `Translation__Models__<n>__Id` | A unique name, used in the admin panel and in metrics. |
+| `Translation__Models__<n>__DisplayName` | What the admin panel shows. |
+| `Translation__Models__<n>__Endpoint` | The base URL of the model's `llama-server`, an absolute `http` or `https` URL. SlideWorks checks `<Endpoint>/health` every 30 seconds. |
+| `Translation__Models__<n>__Adapter` | `HyMt2` or `TranslateGemma`: how the prompt is built for that model. |
+| `Translation__Models__<n>__Languages__<i>` | The language codes the model may translate between. A pair that includes a language no model lists has no model. |
+| `Translation__Models__<n>__TimeoutMs` | How long one call may take, in milliseconds, including any wait for a free slot. A timeout gives "not translated" for that sentence. |
+| `Translation__Models__<n>__Parallel` | How many calls run at once, at least 1. It must equal the container's `-np`. |
+| `Translation__Models__<n>__Licence` | Optional. Shown on the model's card. |
+
+A bad entry stops the server at startup with a message naming the key. That covers an empty or duplicate `Id`, an `Endpoint` that isn't an absolute URL, an unknown adapter or language code, and a `TimeoutMs` or `Parallel` below 1. An empty list of models is valid.
+
+### Set Parallel and TimeoutMs
+
+`-np` is how many requests a `llama-server` decodes at once, and each slot gets `-c` divided by `-np` tokens of context. `Parallel` must match it:
+
+- Set higher than `-np`, requests queue inside the container while their `TimeoutMs` clock runs.
+- Set lower than `-np`, the container sits idle.
+
+Pick both numbers by measuring on the machine that will run the model, before you go live. `llama-bench` comes with llama.cpp, in a release build or the project's `full` Docker image:
+
+```bash
+llama-bench -m Hy-MT2-1.8B-Q4_K_M.gguf -p 64 -n 32 -t <cores>
+```
+
+Take the generation speed (`tg`, in tokens per second) and work out the time for a typical sentence, about 30 tokens out. That is the time for one call. Then:
+
+- Raise `-np` only while that time stays within your target, because each extra slot shares the same cores.
+- Set `TimeoutMs` to a few times that time, so a slow call fails cleanly and a subtitle never waits twice.
+- On a small CPU, lower `-np` and `Parallel` to 1 rather than raising the timeout a lot.
+
+## Check it works
+
+After SlideWorks restarts with a model configured:
+
+1. **Model card:** open the **Models and pairs** tab of `/admin/translations`.
+   - The model's card says **Reachable**. **Not checked yet** clears within 30 seconds.
+   - **Unreachable for _n_ min** means SlideWorks can't reach `<Endpoint>/health`. Test the address from the SlideWorks host or container, for example with `curl <Endpoint>/health`. `llama-server` answers 503 while the model loads and 200 once it's ready.
+2. **Language pairs:** in the same tab, the map of every pair shows the pairs you need, such as `en` and `th`, going to a model. A pair marked "not translated" has no model that lists both its languages.
+3. **Try it:** in the **Try it** tab, translate a sentence. It should come back translated in about the time you measured.
+4. **A live talk:** with **Captions** on, set the big screen's language to one of the deck's languages and speak. Each finished line switches to that language. The line still being spoken stays as heard until its phrase ends.
+
+## Find out why a line wasn't translated
+
+The server logs a line for each caption that isn't translated: `Caption <deck> seq <n> to <language> was not translated: <outcome>`. The outcome says why:
+
+| Outcome | Cause |
+|---|---|
+| `NotConfigured` | No model covers the pair: either no models are configured, or no model lists both languages. |
+| `Unreachable` | The health check says the pair's model is down, or the call failed. The server also logs `Translation model <id> is Down` when the model's state changes. |
+| `TimedOut` | The call took longer than `TimeoutMs`, including the wait for a free slot. Raise `TimeoutMs`, or lower `-np` and `Parallel`. |
+| `NotSupported` | The model picked for the pair, through an override in the admin panel, doesn't list both languages. |
+
+## Metrics and privacy
+
+Every translation call records its model, language pair, outcome, source (`live` or `try`), latency and token counts, and nothing else. The text being translated, and its translation, is never logged, stored or put in a metric or trace.
+
+The metrics are in the meter `SlideWorks.Translation`:
+
+- `slideworks.translation.requests`
+- `slideworks.translation.duration`
+- `slideworks.translation.tokens.in`
+- `slideworks.translation.tokens.out`
+
+There is no public `/metrics` endpoint. Set `SLIDEWORKS_OTLP_ENDPOINT` to the full metrics URL to export them over OTLP (http/protobuf) every 30 seconds. For VictoriaMetrics that is `http://<host>:8428/opentelemetry/v1/metrics`.
