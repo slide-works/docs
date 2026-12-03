@@ -18,7 +18,7 @@ A code never starts with 0. If a code doesn't work, the phone says no live prese
 
 ## Starting a live talk
 
-Only the deck's owner can go live.
+The deck's owner can go live, and so can people the deck is shared with as **Can edit**.
 
 1. Press **Go live** in the live chip, in the player's control bar or in the presenter window's top bar.
 2. The chip shows **Live**, the code and how many have joined.
@@ -38,6 +38,10 @@ After joining, the phone shows "You're in" for two seconds and then mirrors the 
 - Before there is anything to answer, a card says "Nothing to answer yet".
 - Guests can't go back to earlier slides. They follow the talk.
 - When a poll comes up, it appears on the phone below the slide. See [Polls](/ui/polls/).
+- On a word-cloud or open-text slide, the phone asks for a few words or a short answer. See [Word cloud and open text](/ui/word-cloud-open-text/).
+- While questions are on, a **Questions** tab sits beside the **Slide** tab, where guests ask and upvote. A row of five reactions sits under the slide. See [Q&A and reactions](/ui/qa-reactions/).
+- While the deck's translations are on, a language chip next to **Live** shows the language the guest reads the slides in. Tapping it opens **Read the slides in**, where the guest picks another. The phone starts in the phone's own language when the deck offers it. See [Guests choose a language](/ui/translations/#guests-choose-a-language).
+- While live subtitles run, a subtitle strip under the slide shows what you say, in the guest's language. See [What guests see](/ui/subtitles/#what-guests-see).
 - If the connection drops, the slide dims and the chip says **Offline**. If it can't recover, the page says "Can't reach the room", keeps trying, and has a **Try now** button. It catches up when the connection returns.
 - In landscape the slide fills the screen.
 - Each guest's phone needs cookies. The page explains this if they are blocked.
@@ -49,7 +53,7 @@ When the talk ends, the phone says so. Guests can close the page at any time.
 Two parts of a deck show the code to the room.
 
 - **The `join` layout** is a dark slide that shows the code, the QR code and, unless you hide it, how many people have joined. Before you go live, it says the talk isn't live yet.
-- **The join bar** is a small QR code and the code, in the bottom-right corner of every slide while the deck is live. It is off by default. Turn it on or off with the **Join bar** button in the live chip while you're live.
+- **The join bar** is a small QR code and the code, in the bottom-right corner of every slide while the deck is live. It is off by default. Turn it on or off with the **Join bar** button in the live chip while you're live, or with **Join code** on the phone remote.
 
 The joined count shows on the join slide and in the live chip. Guests don't see the count.
 
@@ -58,11 +62,19 @@ The joined count shows on the join slide and in the live chip. Guests don't see 
 Guests give no name and make no account.
 
 - The phone keeps a random ID in the browser, so a reload doesn't count the guest twice.
-- Guests can answer [polls](/ui/polls/). Their answers are kept with that session and are not linked to a name.
-- The presenter sees totals only. Nobody can see who picked what.
+- Guests can answer [polls](/ui/polls/), send words and answers, ask and upvote [questions](/ui/qa-reactions/) and send reactions. What they send is kept with that session and is not linked to a name.
+- The presenter sees totals and the words people sent. Nobody can see who picked, wrote, asked or upvoted what. A question carries a name only when its asker adds one.
 - Guests can't see your notes, timer, other slides or the deck's settings.
-- The guest page's footer has a **Privacy** button that says the same in plain words.
+- The guest page's footer has a **Privacy** button that explains this in plain words.
 
 ## Your own instance
 
 If you host SlideWorks yourself, set `SLIDEWORKS_JOIN_URL` to a short domain you control, with no path. The join link, the QR code and the address printed on slides then use it, and opening that domain goes straight to the number pad. Without it, join links use your own address, such as `https://your-host/j/482913`. See [Configuration](/start/configuration/).
+
+## Related
+
+- [Polls](/ui/polls/)
+- [Q&A and reactions](/ui/qa-reactions/)
+- [Word cloud and open text](/ui/word-cloud-open-text/)
+- [Slide translations](/ui/translations/)
+- [Live subtitles](/ui/subtitles/)

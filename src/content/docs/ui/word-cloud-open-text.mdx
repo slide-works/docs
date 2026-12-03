@@ -1,0 +1,103 @@
+---
+title: "Word cloud and open text"
+description: "Ask the room a question they answer in their own words: a few words that grow into a word cloud, or one short answer each on a wall."
+---
+
+A word cloud and open text are slides that ask the room a question. Guests answer on their phones in their own words, and the answers appear on the big screen as they arrive.
+
+- On a **word cloud** slide, each guest sends up to three words. Words that more people send grow bigger.
+- On an **open-text** slide, each guest sends one short answer. The answers line up on a wall.
+
+Both work only while the deck is live. Press **Go live** first, and the audience joins as described in [Audience join](/ui/audience-join/).
+
+## Add the slides
+
+An agent adds them with `add_slide`. See [Building blocks](/agents/blocks/).
+
+| Layout | Slots |
+|---|---|
+| `word-cloud` | `question`, up to 120 characters. `turn`: `none` (the default) keeps every word level, `some` turns about one word in three on its side. |
+| `open-text` | `question`, up to 120 characters. |
+
+The answers come from the live session, never from the slide's text.
+
+## Open and close
+
+Each slide moves through three states: **Draft** (no round yet), **Open** and **Closed**.
+
+- The slide **opens when you reach it**, the first time in that live session.
+- It **closes when you move to another slide**, or when you press **End**. The answers are kept.
+- Coming back to the slide doesn't open it again. Press **New round** to ask again from zero.
+- **Open** opens a slide that is still a draft.
+- **Close** closes it while you stay on the slide.
+- **New round** closes the round if it is open, then starts a new, empty one. The big screen shows the newest round.
+
+In the presenter window, a panel under the slide has these controls and the answers. Its keys are:
+
+| Key | Does |
+|---|---|
+| `P` | Open the slide, or close it if it's open |
+| `H` | Hide the answer that has focus in the panel |
+
+New round has no key. `R` does nothing on these slides: there is no reveal, because answers show as soon as they arrive.
+
+The [phone remote](/ui/presenter-view/#the-phone-remote) has the same controls in a strip next to the poll strip, with no keys.
+
+The deck's owner, and people it is shared with as **Can edit**, run these slides, signed in as themselves. An agent working for one of them can open and close them on a live deck with `open_word_cloud`, `close_word_cloud`, `open_open_text` and `close_open_text`. It can't hide answers or start a new round, and opening a closed round leaves it closed.
+
+## What guests do
+
+The question shows under the slide on each guest's phone.
+
+**Word cloud**: the phone has three boxes. The guest types up to three words, up to 25 characters each, and taps **Send**. Sending again replaces their words.
+
+**Open text**: the phone has one box. The guest types one answer, up to 200 characters, and taps **Send**. Sending again replaces their answer, and it keeps its place on the wall.
+
+**Send** works only while the slide is open. The phone lists what the guest sent, and the room's words or answers, without the hidden ones.
+
+What a guest sends is checked first, and a refusal sends nothing:
+
+| The phone says | When |
+|---|---|
+| Type something first. | The boxes are empty. |
+| Send at most 3 words. | A word cloud gets more than three words. |
+| Each word can be at most 25 characters. | A word is too long. |
+| Your answer can be at most 200 characters. | An open-text answer is too long. |
+| That word isn't allowed here. Try a different one. | It contains a word on the built-in list of swear words. Only whole words match. |
+| You're sending too fast. Wait a moment and try again. | The guest sent more than 30 times in a minute to this slide. |
+| This question isn't taking answers right now. | The slide isn't open. |
+
+Spaces at the ends are trimmed, and runs of spaces become one.
+
+## What the big screen shows
+
+**Word cloud**: the question, and the words packed below it. A word's size follows how many guests sent it. Words that differ only in capitals count as one word, shown in the spelling that arrived first. A word one typo from a word already in the cloud counts with that word, when the longer of the two has at least 5 letters, so "code" and "core" stay apart. The colours come from the deck's palette.
+
+**Open text**: the question, and the answers below it in the order they first arrived, each with its number.
+
+Entries show as soon as they arrive. Hidden ones never show. The entries show only in a window signed in as a person who can present the deck, such as the audience window of the presenter view. Anyone else who opens the deck's link sees the question only.
+
+## Hide an answer
+
+The panel and the phone strip list every word or answer, numbered, with **Hide** beside it. A hidden entry leaves the big screen and the guests' phones, and its button reads **Restore**.
+
+- Hiding a word hides it for every guest who sent it. If a guest sends that word again after you hid it, it shows again.
+- Hiding an answer hides that guest's answer. The other answers keep their numbers, so the wall shows a gap.
+
+## In the PDF
+
+A PDF of the deck prints each word-cloud and open-text slide with the newest round from the last talk, without the hidden entries. See [Deck page](/ui/deck/#download-a-pdf).
+
+## Open questions on a poll slide
+
+A [poll](/ui/polls/) slide can also ask an open question instead of offering options. An agent sets the poll's answers to `text` or `cloud`, with no options. Guests type an answer of up to 200 characters, and can update it while the poll is open. The big screen lists the answers, or draws them as a word cloud, when the poll's results setting lets the room see them. These follow the poll's own rules for opening, closing and results.
+
+## Privacy
+
+Guests give no name. You see the words and answers, not who sent them.
+
+## Related
+
+- [Polls](/ui/polls/): multiple-choice questions.
+- [Q&A and reactions](/ui/qa-reactions/): questions from the room.
+- [Audience join](/ui/audience-join/): how guests join.

@@ -1,13 +1,13 @@
 ---
 title: "Sharing"
-description: "Choose who can open a deck, and see what agents can change."
+description: "Choose who can open a deck and who can edit it, what the people you add receive, and your profile."
 ---
 
-Sharing decides who can open a deck. Only the owner can change slides, and only the owner can change sharing in the browser.
+Sharing decides who can open a deck, and who can edit and present it. Only the owner can change sharing.
 
 ## Open the share dialog
 
-On a deck page, select **Share**. The dialog shows the current setting and a link you can copy.
+On a deck page, select **Share**. Only the owner sees it. The dialog shows the current level, the people on the deck, and a link you can copy.
 
 ## Who can open a deck
 
@@ -15,32 +15,86 @@ Pick one of three levels, then select **Save**.
 
 | Level | Who can open it | Notes |
 |---|---|---|
-| **Private** | Only you, and agents signed in as you. | The default for a new deck. |
-| **Anyone with the link** | Anyone who has the link, signed in or not. | Read and present only. The link is hard to guess, but anyone you forward it to can open it. |
-| **Named people** | Only the people you list, when they sign in with these emails. | Type an email, then press Enter or a comma to add it as a chip. Up to 50 emails. Case doesn't matter. |
+| **Private** | Only you, and agents signed in as you. | The default for a new deck. The people on the list can't open it until you switch back. Their rows are kept and marked paused. |
+| **Anyone with the link** | Anyone who has the link, signed in or not, can view and present it. | People on the list with **Can edit** can still edit. The link is hard to guess, but anyone you forward it to can open it. |
+| **Only people below** | Only the people on the list, when they sign in with those emails. | |
 
-Anyone who opens a deck can view it and present it in the player. Only the owner can open the presenter view and the phone remote. See [Presenting](/ui/presenting/).
+## People
 
-If an entry isn't a valid email address, or the list is over 50, the dialog shows the message next to the field and saves nothing. Your list is kept if you switch to another level and back.
+The **People** section lists the deck's owner first, then everyone you added, with the count including you.
+
+1. Type someone's full email in **Add someone by their full email**.
+2. Press Enter or select **Add**. They join the list as **Can view**.
+3. Change their access to **Can edit** if they should edit and present the deck.
+4. Select **Save**. An email still typed in the box is added when you save.
+
+The field never suggests anyone. Until you type a full address it says "Type their full email to share this deck with them." A person with an account shows with their name and picture, and anyone else with their email. Select **Remove** to take someone off. Emails are compared without regard to case.
+
+A deck can have up to 50 people. If an entry isn't a valid email address, the message shows under the field and nothing is saved.
 
 ## People and roles
 
-A deck has two kinds of people:
+| Role | Can do |
+|---|---|
+| **Owner** | Everything: slides, the look, sharing, the audience settings, presenting. |
+| **Can edit** | Open the deck page, change the deck through the deck page or their own agents, present it with the presenter view and the phone remote, go live, run polls and Q&A, and download the PDF. Only while the deck is shared with the link or with people. |
+| **Can view** | Open the deck in the player and present it there. Viewers can't see speaker notes and can't change anything. |
 
-- **The owner** signs in and can change everything: slides, sharing, the look, the talk length and the presenter view.
-- **Viewers** can open the deck and present it in the player. Viewers can't see speaker notes and can't change anything.
+Viewers open the deck from the library or its link, in the player. People with **Can edit** open it on the deck page. See [Deck library](/ui/library/#shared-with-you).
 
-There is no editor role. Only the owner changes slides.
+## Share emails
+
+When you save, each person newly added to the deck gets an email, if the server has email set up. It says who shared the deck, with its title as a link, and has an unsubscribe link. The line under the list says how many emails the save sends, such as **Saving emails 2 new people.**
+
+- Without email set up on the server, sharing still works. Nobody gets an email.
+- An address that has unsubscribed gets no more share emails.
+- One address gets at most 3 share emails in 24 hours, from everyone together.
+- Changing someone's access, or removing them, sends no email.
+
+The unsubscribe link opens a page with a button. It needs no sign-in.
+
+## Sharing limits
+
+Each person can add only so many new people:
+
+- 10 new people an hour, across all their decks.
+- 30 new people in 24 hours.
+
+Someone added to several of your decks counts once. When a save goes over, the dialog says **Not shared.**, how many you can add and when you can try again. Nothing is saved and no emails go out. The server's administrator can change these numbers. See [Configuration](/start/configuration/).
 
 ## Audience join
 
-Sharing controls who can open the deck. To let an audience follow a talk from their phones, see [Audience join](/ui/audience-join/).
+Sharing controls who can open the deck. To let an audience follow a talk from their phones, see [Audience join](/ui/audience-join/). Guests don't need the deck to be shared.
 
 ## What agents can change
 
-An agent signed in as you can change sharing with the `set_sharing` tool, the same as you can in the dialog. Each change appears in the deck's activity list, with the agent's name. The dialog also shows the last change to sharing, with who made it.
+An agent signed in as you can change sharing with the `set_sharing` tool, the same as you can in the dialog. People with **Can edit** can use their own agents on the deck, but only the owner's agents can change its sharing. Each change appears in the deck's activity list, with the agent's name. The dialog also shows the last change to sharing, with who made it.
 
 See [Agent tools](/agents/tools/) for the full list of tools.
+
+## Your profile
+
+Open the menu with your initials in the top bar and choose **Profile**. The page has four panels.
+
+**Identity**
+
+- **Display name**, up to 60 characters, and a colour for your initials. Both wait for **Save**. **Cancel** puts back what was saved.
+- A photo: **Upload photo** or **Replace photo**, and **Remove**. A photo is a PNG, JPEG or WebP image of up to 5 MB and up to 2048 pixels on a side. It takes effect at once. The line under it says which picture shows: your photo, your Google picture, or your initials.
+
+People you share decks with see your name and picture, and share emails name you.
+
+**Account**
+
+- **Time zone**: the zone SlideWorks shows your dates in. Until you set one, dates are in UTC.
+- **Access**: **Member** or **Admin**. Admins also get **Manage people**. See [Sign-in and approvals](/start/sign-in/).
+
+**Connected agents**
+
+Each agent connected to your account, with when it was last used. **Disconnect** asks first, then signs the agent out. See [Connect an agent](/agents/connect/).
+
+**Signed-in devices**
+
+Each phone signed in to your account. **Sign out** asks first, then signs that phone out.
 
 ## Related
 
