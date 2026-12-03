@@ -148,7 +148,7 @@ What translations do for a deck and its guests is in [Slide translations](/ui/tr
 - `lines` in `translate_slides` maps a line's path to its translated text, or to null to clear that line.
 - `translate_slides` writes all or nothing. It refuses the primary language, a language not on the deck's list, a slide that changed since the revision you read, and a path that isn't a line on the slide. Each translated slide must fit in the language's script, as `add_slide` checks the primary.
 
-Slide translations are written ahead of time, by an agent or by hand, and stored with the deck. They don't need a translation model. Live subtitles and audience questions use the models in [Translation models](/start/translation-models/).
+Slide translations are written ahead of time by an agent, with `translate_slides`, and stored with the deck. They don't need a translation model. Live subtitles use the models in [Translation models](/start/translation-models/).
 
 ## Polls
 

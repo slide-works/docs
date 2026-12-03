@@ -1,9 +1,9 @@
 ---
 title: "Translation models"
-description: "Run a translation model next to SlideWorks so live subtitles, the big screen and audience questions are translated."
+description: "Run a translation model next to SlideWorks so live subtitles and the big screen's captions are translated."
 ---
 
-SlideWorks translates live speech and audience questions with models you run yourself, on CPU. Each model is one [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` container on a private network. SlideWorks calls its OpenAI-compatible `/v1/chat/completions`, so nothing leaves your servers.
+SlideWorks translates live subtitles with models you run yourself, on CPU. Each model is one [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` container on a private network. SlideWorks calls its OpenAI-compatible `/v1/chat/completions`, so nothing leaves your servers.
 
 Translation models are optional. Without one, SlideWorks runs as usual but translates nothing.
 
