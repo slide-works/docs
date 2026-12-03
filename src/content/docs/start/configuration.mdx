@@ -5,7 +5,7 @@ description: "Every setting SlideWorks reads, with what it does and its default.
 
 SlideWorks reads its settings from environment variables. With Docker Compose, put them in the `.env` file next to `docker-compose.yml`. The compose file passes the variables to the container.
 
-Every setting has the `SLIDEWORKS_` prefix except one, the render token key. The table below lists each one the app reads.
+Every setting has the `SLIDEWORKS_` prefix except the render token key and the translation model keys. The tables below list each one the app reads.
 
 ## Addresses
 
@@ -57,6 +57,16 @@ Keep both on local disk. See [Install for production](/start/production/#data-an
 |---|---|---|---|
 | `SLIDEWORKS_SEQ_URL` | No | Unset | Also send logs to this Seq server. Unset, logs go to the console only, which `docker logs` shows. |
 | `SLIDEWORKS_SEQ_API_KEY` | No | Unset | The Seq API key, if your Seq server needs one. |
+
+## Translation models
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `Translation__DefaultModel` | No | Unset | The `Id` of the model that translates every pair with no override. It seeds the admin panel's default once. |
+| `Translation__Models__<n>__*` | No | Unset, so nothing is translated | The models SlideWorks may call: `Id`, `DisplayName`, `Endpoint`, `Adapter`, `Languages__<i>`, `TimeoutMs`, `Parallel` and `Licence`. A bad entry stops the server at startup with a message naming the key. |
+| `SLIDEWORKS_OTLP_ENDPOINT` | No | Unset | The full URL to export translation metrics to over OTLP (http/protobuf), such as `http://victoriametrics:8428/opentelemetry/v1/metrics`. |
+
+These are standard .NET configuration keys, so they keep the double underscores and have no `SLIDEWORKS_` prefix. Running the models, every key and how to check them are in [Translation models](/start/translation-models/).
 
 ## Example `.env`
 

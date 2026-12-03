@@ -30,6 +30,10 @@ export const sidebar = [
         "link": "/start/configuration/"
       },
       {
+        "label": "Translation models",
+        "link": "/start/translation-models/"
+      },
+      {
         "label": "Sign-in and approvals",
         "link": "/start/sign-in/"
       }
