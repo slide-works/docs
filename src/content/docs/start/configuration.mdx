@@ -3,7 +3,9 @@ title: "Configuration reference"
 description: "Every setting SlideWorks reads, with what it does and its default."
 ---
 
-SlideWorks reads its settings from environment variables. With Docker Compose, put them in the `.env` file next to `docker-compose.yml`. The compose file passes the variables to the container.
+SlideWorks reads its settings from environment variables. With Docker Compose, put them in the `.env` file next to `docker-compose.yml`.
+
+The compose file passes only the settings it lists under `environment:` to the container. It lists the addresses, Google sign-in, the admin email, the render token key, logging, the trusted proxies, share email, the sharing limits and the translation metrics endpoint, and it sets `SLIDEWORKS_DB_PATH` and `SLIDEWORKS_DATA_PATH` itself. To use any other setting on this page, add a line for it to that list, such as `- SLIDEWORKS_DB_CONNECTION=${SLIDEWORKS_DB_CONNECTION:-}`.
 
 Every setting has the `SLIDEWORKS_` prefix except the render token key and the translation model keys. The tables below list each one the app reads.
 
@@ -16,40 +18,119 @@ Every setting has the `SLIDEWORKS_` prefix except the render token key and the t
 
 The join link is what the QR code holds and what an audience types. The app builds it from these settings, never from the request's `Host` header.
 
-## Sign-in
+## Sign-in with Google
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `SLIDEWORKS_GOOGLE_CLIENT_ID` | For sign-in | Unset | The Google OAuth client ID. |
-| `SLIDEWORKS_GOOGLE_CLIENT_SECRET` | For sign-in | Unset | The Google OAuth client secret. |
-| `SLIDEWORKS_ADMIN_EMAIL` | Recommended | Unset | The Google email of the first admin. That person becomes an approved admin when they sign in, but only while no admin exists. If it's unset and no admin exists, the server logs a warning at startup. |
+| `SLIDEWORKS_GOOGLE_CLIENT_ID` | For Google sign-in | Unset | The Google OAuth client ID. |
+| `SLIDEWORKS_GOOGLE_CLIENT_SECRET` | For Google sign-in | Unset | The Google OAuth client secret. |
+| `SLIDEWORKS_ADMIN_EMAIL` | Recommended | Unset | The email of the first admin. That person becomes an approved admin when they sign in, but only while no admin exists. If it's unset and no admin exists, the server logs a warning at startup. |
 
-Sign-in is on only when both Google values are set. With neither set, the sign-in page says sign-in isn't set up. With only one set, the server logs a warning and sign-in stays off.
+Google sign-in is on only when both Google values are set. With neither set, the sign-in page says sign-in isn't set up. With only one set, the server logs a warning and sign-in stays off.
+
+## Sign-in through an identity proxy
+
+Use these instead of Google when a proxy in front of SlideWorks signs people in. Set either the token header or the email header, not both. The server refuses to start if both are set, or if either is set together with a Google value. How it works is in [Sign in and approve people](/start/sign-in/#sign-in-through-an-identity-proxy).
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_AUTH_PROXY_TOKEN_HEADER` | For token mode | Unset | The header in which the proxy sends a signed identity token (a JWT). A `Bearer ` prefix is allowed. This is the recommended mode. |
+| `SLIDEWORKS_AUTH_PROXY_TOKEN_ISSUER` | With the token header | Unset | The token issuer. Must be an absolute `https` URL, or `http` to `127.0.0.1`, `[::1]` or `localhost` only. The signing keys come from the issuer's discovery document. |
+| `SLIDEWORKS_AUTH_PROXY_TOKEN_JWKS_URL` | No | Unset | Fetch the signing keys from this URL instead of the discovery document. Same URL rules as the issuer. |
+| `SLIDEWORKS_AUTH_PROXY_TOKEN_AUDIENCE` | No | Unset | When set, the token's `aud` claim must contain this value. |
+| `SLIDEWORKS_AUTH_PROXY_EMAIL_CLAIM` | No | `email` | The token claim that holds the person's email. |
+| `SLIDEWORKS_AUTH_PROXY_NAME_CLAIM` | No | `name` | The token claim that holds the person's display name. |
+| `SLIDEWORKS_AUTH_PROXY_EMAIL_HEADER` | For header mode | Unset | The header in which the proxy sends the person's email as plain text. SlideWorks reads it only from a connection that comes from loopback or from an address in `SLIDEWORKS_TRUSTED_PROXIES`. |
+| `SLIDEWORKS_AUTH_PROXY_NAME_HEADER` | No | Unset | In header mode, the header with the person's display name. |
+| `SLIDEWORKS_AUTH_PROXY_SIGN_OUT_URL` | No | Unset | Where **Sign out** sends the browser after SlideWorks clears its own cookie: a path such as `/signout`, or an absolute `http` or `https` URL. Unset, proxy sign-in hides **Sign out**. |
+| `SLIDEWORKS_IDENTITY_PROXY` | No | `false` | Set `true` only when a proxy in front signs people in but SlideWorks doesn't read it (no `SLIDEWORKS_AUTH_PROXY_*` identity setting). The phone app then can't sign in: the server refuses to make its sign-in codes, including the QR code that signs a phone in from the laptop, with 400 `identity_proxy`. Leave it off when proxy sign-in is configured. |
+
+## Agents behind a gateway
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_MCP_GATEWAY_EMAIL_HEADER` | No | Unset | A header on `/mcp` requests that names the person an agent acts for. When a request carries one email in this header, SlideWorks acts as that person and ignores any bearer token. A new email becomes an approved person. A pending or rejected person is refused. Without the header, or with a blank or repeated one, the request needs the usual agent token. |
+
+SlideWorks trusts this header from any caller. Set it only when a gateway in front of `/mcp` writes the header, removes any copy the client sent, and is the only way to reach `/mcp`.
+
+## App review account
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_TEST_USER_EMAIL` | No | Unset | The email of one account that signs in with a password instead of Google, so app-store reviewers can sign in. At startup, SlideWorks creates this person (approved, never an admin, named "App Review") or approves them if they are pending. |
+| `SLIDEWORKS_TEST_USER_PASSWORD` | No | Unset | That account's password. Nothing about it is stored, so changing the value and restarting changes the password. |
+
+Password sign-in is on only when both values are set. With only one set, the server logs a warning naming the other and password sign-in stays off. Treat both values as secrets, and leave them unset unless your server is under app-store review. See [Sign in and approve people](/start/sign-in/#the-app-review-account).
 
 ## Render keys
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `RenderTokens__Key` | Yes, outside development | None | The secret that signs the short-lived tokens for slide previews and share cards. At least 32 characters, such as the output of `openssl rand -base64 32`. The app refuses to start without it. |
+| `RenderTokens__Key` | Yes, outside development | None | The secret that signs the short-lived tokens for slide previews and share cards. At least 32 characters, such as the output of `openssl rand -base64 32`. The app refuses to start without it. With more than one instance, every instance needs the same value. |
 | `SLIDEWORKS_RENDER_TIMEOUT` | No | `00:00:20` | How long one render may take, as a time span. |
 | `SLIDEWORKS_RENDER_URL` | No | Unset | The address the headless browser opens to render slides. Unset, it uses the app's own loopback address. Set it only when the app can't reach itself that way. |
 
 The compose file fills `RenderTokens__Key` from `SLIDEWORKS_RENDER_TOKEN_KEY` in `.env`, so set that name in `.env`. Changing the key only expires preview links already handed out.
 
-## Storage
+## Database
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `SLIDEWORKS_DB_PATH` | No | `/data/slide-works.db` | The SQLite database file. The session-cookie keys are kept in a `slide-works-keys` folder next to it, so a restart or a new image doesn't sign everyone out. |
-| `SLIDEWORKS_DATA_PATH` | No | `/data` | The data folder for uploaded images. Images are stored under `images/<deck id>/`. |
+| `SLIDEWORKS_DB_PATH` | No | `/data/slide-works.db` | The SQLite database file. The session-cookie keys are kept in a `slide-works-keys` folder next to it, so a restart or a new image doesn't sign everyone out. Used only while `SLIDEWORKS_DB_CONNECTION` is unset. |
+| `SLIDEWORKS_DB_CONNECTION` | No | Unset, which means SQLite | A Postgres (Npgsql) connection string, such as `Host=db;Database=slideworks;Username=slideworks;Password=...`. Set, SlideWorks uses Postgres and keeps the session-cookie keys in that database. |
+| `SLIDEWORKS_DB_MIGRATE` | No | `true` | Whether the instance migrates the database at startup. Set `false` when migrations run elsewhere. |
 
-Keep both on local disk. See [Install for production](/start/production/#data-and-backups).
+## Uploaded files
+
+Deck images, uploaded template files and profile photos go to one blob store. The first of these that is set wins.
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_BLOB_S3_CONNECTION` | No | Unset | Keep uploaded files in an S3 bucket or an S3-compatible store. The format is in [Run more than one instance](/start/scaling/#an-s3-bucket). |
+| `SLIDEWORKS_BLOB_DB_CONNECTION` | No | Unset | A Postgres connection string. SlideWorks keeps uploaded files in a `slideworks_blob` table in that database, created at startup. It can be the app database. |
+| `SLIDEWORKS_DATA_PATH` | No | `/data` | The data folder for uploaded files, used only while neither blob setting is set. Deck images go under `images/<deck id>/`, template files under `templates/<template id>/` and profile photos under `avatars/<user id>/`. |
+
+If both connection settings are set, S3 wins and the server logs a warning. With SQLite or the data folder, keep the files on local disk. See [Install for production](/start/production/#data-and-backups).
+
+## Live state
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_REDIS_CONNECTION` | To run more than one instance | Unset, which keeps live-talk state in the process | A Redis (StackExchange.Redis) connection string, such as `redis:6379,password=...,channelPrefix=slideworks`. Set, live-talk state and live updates are shared through Redis. It needs `SLIDEWORKS_DB_CONNECTION` and one of the two blob connection settings, or the server refuses to start. |
+
+See [Run more than one instance](/start/scaling/).
 
 ## Proxies
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `SLIDEWORKS_TRUSTED_PROXIES` | Behind a proxy | Unset, which trusts no proxy | A comma-separated list of proxy addresses or CIDR networks, such as `172.18.0.0/16`. For a request from one of these, the client's address comes from the last `X-Forwarded-For` entry. That address is the one the rate limits count. The app refuses to start if an entry is not a valid address or network. |
+| `SLIDEWORKS_TRUSTED_PROXIES` | Behind a proxy | Unset, which trusts no proxy | A comma-separated list of proxy addresses or CIDR networks, such as `172.18.0.0/16`. For a request from one of these, the client's address comes from the last `X-Forwarded-For` entry. That address is the one the rate limits count. In header-mode proxy sign-in, only these addresses and loopback may send the email header. The app refuses to start if an entry is not a valid address or network. |
+
+## Share email
+
+When someone shares a deck with a person by email address, SlideWorks can send that person a notification. With no SMTP host set, no emails are sent. Sharing still works, and the person finds the deck under **Shared with you**.
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_SMTP_HOST` | For share emails | Unset | The SMTP server that sends share emails. Any SMTP server works. |
+| `SLIDEWORKS_SMTP_PORT` | No | `587` | The SMTP port. SlideWorks uses STARTTLS. |
+| `SLIDEWORKS_SMTP_USERNAME` | No | Unset | The SMTP username, if your server needs one. |
+| `SLIDEWORKS_SMTP_PASSWORD` | No | Unset | The SMTP password. The compose file fills it from `RESEND_KEY` when it isn't set. |
+| `SLIDEWORKS_MAIL_FROM` | For share emails | Unset | The From address of share emails, such as `SlideWorks <share@mail.example.com>`, on a domain your SMTP server may send from. |
+| `SLIDEWORKS_SHARE_NEW_PER_HOUR` | No | `10` | How many distinct new people one person may add to their decks in an hour. Each email counts once per window, however many decks it is added to. Changing someone's access or removing them doesn't count. |
+| `SLIDEWORKS_SHARE_NEW_PER_DAY` | No | `30` | The same limit over 24 hours. |
+| `SLIDEWORKS_SHARE_EMAILS_PER_RECIPIENT_PER_DAY` | No | `3` | How many share emails one address may get in 24 hours, from everyone together. |
+
+Each email has an unsubscribe link. With Resend, for example, set the host to `smtp.resend.com`, the port to `587`, the username to `resend` and the password to your Resend API key.
+
+## Phone app links
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_APPLE_APP_ID` | No | Unset | The iOS app ID, `<Team ID>.<bundle id>`. When set, `/.well-known/apple-app-site-association` serves it, so join links open the iOS app. Unset, that file answers 404. |
+| `SLIDEWORKS_ANDROID_CERT_SHA256` | No | Unset | A comma-separated list of SHA-256 fingerprints, in colon-separated hex, of the Android app's Play app-signing certificate, not the upload key. When set, `/.well-known/assetlinks.json` serves them, so join links open the Android app. Unset, that file answers 404. |
+
+Leave both unset unless you run your own build of the phone app. Join links then open in the browser. See [Install for production](/start/production/#phone-app-links-optional).
 
 ## Logging
 
@@ -78,4 +159,8 @@ SLIDEWORKS_GOOGLE_CLIENT_SECRET=<client secret>
 SLIDEWORKS_ADMIN_EMAIL=you@example.com
 SLIDEWORKS_RENDER_TOKEN_KEY=<random secret, at least 32 characters>
 SLIDEWORKS_TRUSTED_PROXIES=172.18.0.0/16
+SLIDEWORKS_SMTP_HOST=smtp.example.com
+SLIDEWORKS_SMTP_USERNAME=<smtp username>
+SLIDEWORKS_SMTP_PASSWORD=<smtp password>
+SLIDEWORKS_MAIL_FROM=SlideWorks <share@mail.example.com>
 ```

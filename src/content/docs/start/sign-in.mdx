@@ -1,9 +1,14 @@
 ---
 title: "Sign in and approve people"
-description: "Sign in with Google, the first admin, how sign-ups wait for approval, and how admins approve or revoke people."
+description: "Sign in with Google or through an identity proxy, the app review account, the first admin, and how admins approve or revoke people."
 ---
 
-SlideWorks signs people in with Google only. Anyone can sign in, but a new person can't use SlideWorks until an admin approves them.
+SlideWorks signs people in one of two ways, chosen by whoever runs the server:
+
+- **With Google.** Anyone can sign in, but a new person can't use SlideWorks until an admin approves them.
+- **Through an identity proxy.** A proxy in front of SlideWorks signs people in, and SlideWorks reads who they are from it. A new person is approved straight away.
+
+A server uses one or the other, never both. It refuses to start with both set up.
 
 ## Sign in with Google
 
@@ -11,9 +16,52 @@ Open the SlideWorks address and choose **Sign in with Google**. SlideWorks asks 
 
 The sign-in needs a Google OAuth client, set up by whoever runs the server. See [Install for production](/start/production/) to set one up.
 
+## Sign in through an identity proxy
+
+An identity-aware proxy only forwards a request once the person has signed in to the proxy itself. With proxy sign-in on, you open the SlideWorks address and you're already signed in. There is no **Sign in with Google** button. If the proxy sent no identity, the sign-in page says so.
+
+SlideWorks reads the person from the proxy in one of two modes:
+
+- **Token mode (recommended).** The proxy adds a signed token (a JWT) to a header. SlideWorks checks its signature against the issuer's keys, its issuer, its expiry and, when set, its audience. A token whose `email_verified` claim is false is refused. The email and name come from the token's claims.
+- **Header mode.** The proxy adds the person's email, and optionally their name, as plain headers. SlideWorks reads them only from a connection that comes from loopback or from an address in `SLIDEWORKS_TRUSTED_PROXIES`.
+
+The settings for both modes are in [Configuration](/start/configuration/#sign-in-through-an-identity-proxy).
+
+### People through a proxy
+
+- The first time someone arrives through the proxy, SlideWorks makes them an approved person. They don't wait for approval.
+- A person an admin has rejected or revoked stays that way and can't sign in. So does a person who is already pending, such as from an earlier Google sign-in, until an admin approves them. The sign-in page tells them an admin hasn't approved the account.
+- A person who already exists keeps their access and admin rights. SlideWorks updates their display name from the proxy only if they haven't set their own.
+
+### Sign out
+
+SlideWorks can clear only its own cookie, not the proxy's session. When `SLIDEWORKS_AUTH_PROXY_SIGN_OUT_URL` is set, **Sign out** clears the cookie and then opens that address, such as the proxy's own sign-out page. When it isn't set, **Sign out** is hidden.
+
+### Paths the proxy should let through
+
+SlideWorks never reads the proxy identity on these paths, because they have their own sign-in or need none: `/api`, `/hubs`, `/health`, `/.well-known`, `/oauth/token`, `/oauth/register`, `/oauth/revoke`, `/mcp`, `/j` and `/d`. Configure your proxy to let guests and agents reach them without proxy sign-in. `/oauth/authorize` is not on the list, so an agent's consent page still goes through the proxy.
+
+### The phone app behind a proxy
+
+With proxy sign-in configured, the phone app works as usual. You approve it from a web session.
+
+If your proxy signs people in but SlideWorks doesn't read it, set `SLIDEWORKS_IDENTITY_PROXY=true`. The phone app then can't sign in, and the app and the confirm page say so. This setting doesn't sign anyone in on the web. Use proxy sign-in when people open SlideWorks in a browser.
+
+## The app review account
+
+A server can have one account that signs in with an email and password instead of Google. It exists so app-store reviewers can sign in to the phone app, which signs in through the web sign-in page.
+
+- It's on only when both `SLIDEWORKS_TEST_USER_EMAIL` and `SLIDEWORKS_TEST_USER_PASSWORD` are set. The sign-in page then shows a **Sign in with email** link under the Google button.
+- Only that one email can use a password. Everyone else signs in with Google.
+- At startup, SlideWorks creates the account, approved and named "App Review", or approves it if it is pending. It is never an admin, and a password never opens an admin session.
+- Each client address gets 10 password attempts a minute.
+- An admin can revoke the account on the **Admin** page like anyone else, which stops its password sign-in.
+
+Leave both settings unset unless your server is under app-store review, and never commit them.
+
 ## The first admin
 
-The first admin is the Google email set in `SLIDEWORKS_ADMIN_EMAIL`.
+The first admin is the email set in `SLIDEWORKS_ADMIN_EMAIL`. It works with Google sign-in and with proxy sign-in.
 
 - When that person signs in and no admin exists yet, they become an approved admin.
 - After that, the setting does nothing, so it's safe to leave it set.
@@ -21,7 +69,7 @@ The first admin is the Google email set in `SLIDEWORKS_ADMIN_EMAIL`.
 
 ## Sign-ups wait for approval
 
-Anyone else who signs in is **pending**. They see the pending page, and they can't open decks until an admin approves them.
+With Google sign-in, anyone else who signs in is **pending**. They see the pending page, and they can't open decks until an admin approves them.
 
 The header's **Admin** link shows how many people are waiting.
 
@@ -39,6 +87,8 @@ The list shows pending people first, then approved, then rejected.
 ## Agents and sign-in
 
 An agent can act only for an approved person. When you connect an agent, you sign in and approve it on a consent page, so it acts as you. See [Connect an agent](/agents/connect/).
+
+A server can instead put a gateway in front of `/mcp` that tells SlideWorks which person each request is for, with `SLIDEWORKS_MCP_GATEWAY_EMAIL_HEADER`. A request with that header acts as the named person without an agent token. A new email becomes an approved person, and a pending or rejected person is refused. See [Configuration](/start/configuration/#agents-behind-a-gateway).
 
 ## Guests don't sign in
 
