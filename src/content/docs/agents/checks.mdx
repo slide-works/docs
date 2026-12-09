@@ -1,0 +1,97 @@
+---
+title: "Checking a deck"
+description: "What check_deck and validate_slide check, what each rule means and what to do about it, and how to check a deck in a translation language."
+---
+
+An agent checks its work in three ways:
+
+- `validate_slide` checks whether one slide would fit before the agent adds it.
+- `check_deck` renders slides in a browser and measures what is drawn, the way a viewer will see it.
+- `preview_deck` returns the same findings for the slides it rendered, next to their images.
+
+Fix every `error` and `warning`, then check again. A `note` asks the agent to look at the image; it needs no fix.
+
+The deck page shows the same problems to the deck's owners and editors: a count on each slide thumbnail and a **Checks** list under the selected slide. See [Deck page](/ui/deck/).
+
+## Before adding a slide: validate_slide
+
+`validate_slide` takes the same `deck`, `layout`, `slots` and `surface` as `add_slide`, and writes nothing. It uses the deck's template and font widths, so the answer matches what `add_slide` would do.
+
+It returns:
+
+- `ok`: whether the slide fits and can render.
+- `steps`: how many steps the slide has, when it fits.
+- `error`: when the slide can't render, the same error `add_slide` would give, naming the field.
+- `fit`: each region of the slide, with its height, its budget and the height of each item in it.
+
+A slot has a character limit, and the server also measures whether the text fits its space. A few long points can be refused even when the count is allowed. Use `validate_slide` when you're unsure about a slide, then shorten the text or split the slide.
+
+## Checking slides: check_deck
+
+`check_deck` takes `deck`, and optionally `slides` (slide numbers; every slide when left out) and `language` (a language code such as `"th"`). It renders each slide, so it takes a few seconds per slide. Check about 8 slides at a time: a whole deck in one call can time out.
+
+It returns:
+
+```json
+{
+  "deck": "...",
+  "slides": [1, 2],
+  "languages": ["en", "th"],
+  "findings": [
+    { "slide": 2, "rule": "overflow", "severity": "error", "source": "measured", "where": "...", "message": "...", "language": "th" }
+  ],
+  "measured": true,
+  "error": null
+}
+```
+
+- Each finding has the slide, the rule, its severity, its `source`, where on the slide it is and a message saying what to change.
+- `source` is `measured` for a finding from the render, or `stored` for a check that runs on the slide's stored slots, such as `fit`, `genericAlt` and `layoutOutsideTemplate`.
+- Findings are sorted by slide, then severity, then rule, in the order of the table below.
+- `measured: true` means every requested slide was rendered, or reported as `renderFailed`.
+- `measured: false` means the renderer was unavailable or timed out. `error` says where it stopped: that slide and the later slides in that language, and every later language, were not measured. Findings from every render that finished are kept. A slide never rendered in any language carries only the stored checks. Call again.
+
+## Rules and what to do
+
+| Rule | Severity | Meaning | What to do |
+|---|---|---|---|
+| `overflow` | error | Content is drawn past the slide, or below the footer. | Shorten the text, or split the slide. |
+| `fit` | error | The text no longer fits the layout, for example after `set_look` chose wider fonts. | Shorten it, or pick a layout with more room. |
+| `imageNotLoaded` | error | An image did not load in the browser. | Upload it again and update the slide. |
+| `renderFailed` | error | The slide's page failed to render, for example an image that doesn't decode. The other slides are still checked. | Replace the broken image or content, then check again. |
+| `smallText` | warning | Text is drawn under 20 px on the 1920 by 1080 canvas. | Use less text, or a layout with larger type. |
+| `lowContrast` | warning | Text fails WCAG AA against its solid background: 4.5:1 under 28 px, 3.0:1 from 28 px. | Pick a palette with more contrast, or another layout. |
+| `imageLowResolution` | warning | An image is drawn more than 1.5 times its natural size. | Upload a larger image. |
+| `genericAlt` | warning | The alt text is generic: "image", "photo", a file name or the image id. | Describe what the image shows. |
+| `layoutOutsideTemplate` | warning | The slide's layout is not one of its template's layouts. | Use a layout from the template's list (`create_deck` or `list_layouts` with the deck). |
+| `textOnImage` | note | Text sits over an image or gradient, which is not measured. | Look at the image from `preview_deck`. |
+
+## A fix pass
+
+1. Run `check_deck` once the deck is built.
+2. Fix the errors first, then the warnings, with `update_slide`. Read the deck with `get_deck` first for each slide's current revision.
+3. Run `preview_deck` for the slides you changed, and look at every image.
+4. Run `check_deck` again, until there are no errors or warnings.
+
+A look change can change what fits. Run `check_deck` again after `set_look`, including after moving a deck to a new template version.
+
+## Checks in a translation language
+
+While the deck's translations are off, `languages` is `[]` and every finding's `language` is `null`. The check covers the primary language only.
+
+While they are on, `check_deck` checks the primary language, then each of the deck's languages in order. `languages` lists the codes it checked, in that order, and every finding names the language it was found in, the primary included.
+
+- The primary renders every requested slide.
+- A translation language renders only the requested slides that have at least one current translated line in it. A slide with none (every line missing or out of date) draws exactly as the primary does, so it isn't rendered again. A language with no such slide is still listed in `languages`.
+- The stored checks, such as `fit`, `genericAlt` and `layoutOutsideTemplate`, run once on the primary slots and name the primary. `translate_slides` already checks that each language's lines fit when it writes them.
+- If rendering stops in a translation language, `error` names the slide and the language. Everything from that slide on, in that language and the ones after it, was not measured.
+- A `language` that is neither the primary nor one of the deck's languages is refused before anything renders, and the refusal names the deck's languages. With translations off, only the primary's code is accepted.
+
+Each language renders each of its slides for a few seconds, so check less when you can:
+
+- `language` checks only that language. The primary's code checks only the primary.
+- `slides` checks only those slides, in every language, or in the one given.
+
+`preview_deck` takes the same `language` argument. Its render URL, images and measured findings are then in that language.
+
+See [Agent tools](/agents/tools/#translations) for setting up and writing translations.

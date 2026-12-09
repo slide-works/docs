@@ -3,9 +3,9 @@ title: "Agent tools"
 description: "Every MCP tool an agent can call in SlideWorks, what it does and its main inputs."
 ---
 
-An agent works with 23 tools. Each one acts as the signed-in person, so it works only on decks that person owns. Read [Connect an agent](/agents/connect/) first.
+An agent works with 43 tools. Each one acts as the signed-in person. It works on the decks that person owns and the decks shared with them with write access. Only the owner can change a deck's sharing, and only a template's owner can change the template. Read [Connect an agent](/agents/connect/) first.
 
-Tools return JSON. A refused call returns an error message instead. A slide that can't render is refused with an error that names the field, for example `practice.do[2].lead: required`.
+Tools return JSON. A refused call returns an error message instead. A slide that can't render is refused with an error that names the field, for example `practice.do[2].text: required`. A deck the person can't edit is refused as not found.
 
 Pass `deck` as the deck's id. Slides are numbered from 1.
 
@@ -13,71 +13,194 @@ Pass `deck` as the deck's id. Slides are numbered from 1.
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `list_decks` | Lists your decks, most recently changed first: id, title, subtitle, slide count, sharing level, player URL and last change. | None |
-| `create_deck` | Creates a private deck and returns its id, player URL, sharing level, look and the template's layouts, outline and house style. | `title` (up to 120 characters), `subtitle` (up to 200), `author` (footer name, up to 80), `parts` (up to 8 part names of 40 characters), `template`, `palette` |
-| `get_deck` | Reads a deck: title, parts, sharing, and every slide with its number, layout, part, steps, revision, slots and notes. | `deck` |
+| `list_decks` | Lists your decks and the decks shared with you with write access, most recently changed first: id, title, subtitle, slide count, sharing level, player URL and last change. | None |
+| `create_deck` | Creates a private deck and returns its id, player URL, sharing level, look and the template's layouts, outline and house style. | `title` (up to 120 characters), `subtitle` (up to 200), `author` (footer name, up to 80), `parts`, `template`, `palette`, `colors`, `like` |
+| `get_deck` | Reads a deck: title, parts, sharing, look, Q&A settings (`qa`), reaction sessions (`reactions`), translations, and every slide with its number, layout, part, steps, revision, slots and notes. | `deck`, `detail` (`full` or `summary`), `language` |
 | `get_deck_url` | Returns the player link. Give a slide to link to it, and a step to link to that point of its reveal. | `deck`, `slide`, `step` |
+| `set_title` | Renames a deck. The deck's address takes a new slug from the title, and the old address still opens the deck. | `deck`, `title` (up to 120 characters), `subtitle` (up to 200), `author` (up to 80) |
+| `set_parts` | Replaces the deck's whole list of parts. Send every part you want to keep; `[]` clears the list. | `deck`, `parts` |
+
+Parts follow the same rules in `create_deck` and `set_parts`:
+
+- Up to 8 parts. Each is a name of up to 40 characters, or an object `{name, short, caption, mark}`.
+- `short` (up to 16 characters) shows on the tracker, and `caption` (up to 24) under the journey stop.
+- A `mark` of 1 or 2 characters, such as `A`, makes an unnumbered section that shows on neither. A part with a mark must come after every numbered part.
+- Slides keep their part numbers. `set_parts` refuses a list shorter than the highest part a slide uses, and names those slides. Move them with `update_slide` first.
+
+`create_deck` takes `like`, the id of another deck you own, to copy its template and version, palette and colours, logo, chrome, draft mark and talk length. It copies no slides, title or parts. Leave `template`, `palette` and `colors` out when you give `like`. `colors` sets custom colours without a template: an object of palette token names to `#` and six hex digits. A colour that fails the contrast check is refused.
+
+In `get_deck`, `detail: "summary"` trims each slide to its number, layout, part and headline. The summary has no revisions, so read the full deck before `update_slide`. The look names the template, the template version the deck is pinned to (`templateVersion`, null for a built-in template) and whether a newer published version is waiting (`updateAvailable`).
+
+`set_title`: leave `subtitle` or `author` out to keep it, or send an empty string to clear it. `set_title` and `set_parts` have no web UI; an agent is the only way to change parts after a deck is made.
 
 ## Slides
 
-Every slide has a layout and slots. Use [`list_layouts`](/agents/blocks/#layouts) to see the slots for each layout.
+Every slide has a layout and slots. Use [`list_layouts`](/agents/blocks/#layouts) to see the slots for each layout. Slot text is plain text, with no Markdown or HTML.
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `add_slide` | Adds a slide and returns its number, steps, revision, URL and any warnings. | `deck`, `layout`, `slots`, `part`, `position` (leave out to add at the end), `notes`, `deep_dive` |
-| `update_slide` | Replaces a slide's slots, and optionally its layout or part. Refused if the slide changed since the revision you read. | `deck`, `slide`, `revision` (from `get_deck`), `slots`, `layout`, `part`, `deep_dive` |
+| `add_slide` | Adds a slide and returns its number, steps, revision, URL and any warnings. | `deck`, `layout`, `slots`, `part`, `position` (leave out to add at the end), `notes`, `deep_dive`, `surface`, `poll` |
+| `add_slides` | Adds several slides in the order given. A slide that can't render is reported and left out, without moving the others or taking a number. The slides that fit are stored together at one position. Returns each slide's fit, and the number, steps, revision, URL and warnings of each stored slide. | `deck`, `slides` (a list of entries, each `layout`, `slots`, and optionally `part`, `notes`, `deep_dive`, `surface` and `poll`), `position` (a slide number or `end`) |
+| `update_slide` | Replaces a slide's slots, and optionally its layout, part, surface or notes. Refused if the slide changed since the revision you read. | `deck`, `slide`, `revision` (from `get_deck`), `slots`, `layout`, `part`, `deep_dive`, `surface`, `notes` |
 | `move_slide` | Moves a slide to another number. Slides in between shift by one. | `deck`, `slide`, `to` |
 | `delete_slide` | Removes a slide from the deck. The slide is kept on the server but no longer shows. A poll with a round open can't be deleted. | `deck`, `slide` |
-| `set_notes` | Sets speaker notes on one or more slides in one change. Send empty text to clear. | `deck`, `notes` (a list of slide number and text, up to 4000 characters each) |
+| `set_notes` | Sets speaker notes on one or more slides in one change. Send empty text or null to clear. | `deck`, `notes` (a list of `slide` and `text`, up to 4000 characters each) |
 
-After `move_slide`, `delete_slide` or any change that renumbers slides, read the deck again with `get_deck` before you update a slide. Slides that moved get a new revision.
+- `surface` is `light` or `dark`, for a layout whose surface is `either`. Leave it out for the layout's own surface. In `update_slide`, null sets it back to the layout's own surface.
+- `poll` is for a poll slide only. It sets the poll's settings in the same call; see [Polls](#polls).
+- `deep_dive: true` marks the slide as a deep dive. The presenter can skip deep dives, and the notes tell the speaker it can be skipped when short of time.
+- Notes are plain text with two marks: `**bold**` for cues such as `**Say:**`, and a line that starts with `- ` for a list item. Viewers never see notes.
+- A layout outside the deck's template is kept and still renders, with a warning.
+- In `add_slides`, a `position` past the end is refused and nothing is stored. To put back several slides that were left out, add them from the last to the first, so each position still points where you meant.
+
+After `add_slide` with a `position`, `move_slide`, `delete_slide`, `set_notes`, `translate_slides` or any change that renumbers slides, read the deck again with `get_deck` before you update a slide. Slides that changed or moved get a new revision.
+
+## Checking slides
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `validate_slide` | Checks whether a slide would fit, without creating or changing one. Returns `ok`, the step count when it fits, and the fit of each region: its height, its budget and the height of each item. A slide that can't render comes back with `ok: false` and the same error `add_slide` would give. | `deck`, `layout`, `slots`, `surface` |
+| `check_deck` | Renders each slide and returns findings: text that runs off the slide or under the footer, text that no longer fits after a look change, small text, low contrast, text on images, and images that are missing, blurry or have generic alt text. Each finding has the slide, rule, severity, where and what to change. It takes a few seconds per slide. | `deck`, `slides` (leave out for all), `language` |
+| `preview_deck` | Renders slides and returns their images, the findings for those slides, one render URL with `{slide}` in it, the slide numbers to put there, and instructions. The URL expires after 10 minutes. | `deck`, `slides` (leave out for all), `language` |
+
+`validate_slide` writes nothing, but it needs the deck: the fit uses the deck's template and its font widths.
+
+`preview_deck` attaches the images the server rendered. If the server's renderer is unavailable or stops, fewer images come back, and the agent screenshots the render URL for each remaining slide at 1920 by 1080 in its own headless Chromium. The instructions say how. Either way, the agent should look at every image before it says the deck is done.
+
+With translations on, `check_deck` checks the primary language and every translation, and each finding names its language. `language` checks only that language. `preview_deck` with `language` renders the slides in that language. What each rule means and how to fix it is in [Checking a deck](/agents/checks/).
 
 ## Layouts, blocks and looks
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `list_layouts` | Lists the layouts: name, purpose, whether the slide is dark, which lists reveal one item per step, and the JSON Schema of its slots. | `template` (lists only that template's layouts) |
-| `list_blocks` | Lists the small blocks used inside slots (callout, chip, badge, stamp, journey) and their schemas. | None |
-| `list_templates` | Lists templates: name, purpose, allowed layouts, chrome defaults, outline, house style and the palette each locks. | None |
-| `list_palettes` | Lists palettes: name, swatch, colour tokens, default flag and contrast result. | `size` (number of swatch colours), `colour` (a word such as a colour name or a mood) |
-| `set_look` | Changes a deck's template, palette, logo, draft mark or chrome. Give only what changes. | `deck`, `template`, `palette`, `logo` (an uploaded image id, or null), `draft`, `chrome` (`tracker`, `footer`, `progress`) |
+| `list_layouts` | Lists the layouts: name, purpose, surface (`light`, `dark` or `either`), what its steps reveal, the JSON Schema of its slots, how many typical items each list or table slot fits, and `custom` (true for a layout the template brings itself). | `template` (lists only that template's layouts), `deck` (lists the layouts of the template version the deck is pinned to), `detail` (`full`, or `compact` for slots and limits without the schema) |
+| `list_blocks` | Lists the small blocks used inside slots (callout, chip, badge, stamp, journey, levels and facts), their schemas, and the icon names an icon slot takes. | None |
+| `list_templates` | Lists the templates you can use: name, label, purpose, allowed layouts, chrome defaults, outline, house style, the palette it locks, `ref` (pass it as `template` to other tools), `source` (built-in, yours or shared with you), `version` and `owner`. | None |
+| `list_palettes` | Lists palettes: name, label, the words it answers to, swatch, colour tokens, default flag and contrast result. | `size` (number of swatch colours), `colour` (a word such as a colour name or a mood) |
+| `set_look` | Changes a deck's template, palette, logo, draft mark, chrome, template version or custom colours. Give only what changes. | `deck`, `template`, `palette`, `logo` (an uploaded image id, or null), `draft`, `chrome`, `template_version` (a number, or `latest`), `colors` (null clears them) |
+
+`set_look`'s `chrome` takes any of `tracker` (true or false), `footer` (`author`, `date` or `off`), `progress` (true or false), `topBar` (`accent` or `none`), `captions` (true or false) and `captionsLanguage` (a language code, or null). `captions` shows what the speaker says as words on the big screen, and `captionsLanguage` is the language they are shown in there; null shows the words as heard. See [Live subtitles](/ui/subtitles/). A `tracker`, `footer`, `progress` or `topBar` key set to null goes back to the template's default.
+
+A template that locks its palette refuses another palette. `set_look` returns a warning for each slide whose layout isn't in the template. Moving a deck to another template version doesn't rewrite its slides, and moving back to an older version is allowed. See [Templates and palettes](/agents/templates/).
+
+## Custom templates
+
+An agent can make a template for the person it acts for. It starts as a draft copied from a built-in template, and decks use it once a version is published.
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `create_template` | Starts a draft template copied from a built-in one (its layouts, chrome, outline and house style). Returns the template's `tpl_…` id, status, revision, the editor's URL and the publish checklist. | `name` (up to 60 characters), `from` (a built-in template's name), `manifest` (fields that replace the copy's) |
+| `get_template` | Reads a template you own: name, status (`draft`, `published` or `archived`), revision, latest published version, manifest, uploaded files, publish checklist, who it is shared with, how many decks use it and the editor's URL. | `template` |
+| `update_template` | Changes a draft. Each top-level manifest key you send replaces the stored value; a key set to null is refused. On a published template this changes the draft only. Returns the new revision and the publish checklist. | `template`, `manifest`, `revision` (refuses the change if someone else changed the draft since) |
+| `upload_asset` | Starts the upload of one file for a draft: a font (WOFF2, up to 2 MB), a logo or art (SVG, PNG or WebP, up to 10 MB), or a custom layout (one JSON document of `markup`, `css` and `slots`, up to 800 KB). Returns a one-time upload URL, a `curl` line to run and when the address expires. | `template`, `kind` (`font`, `logo`, `art` or `layout`), `filename` |
+| `publish_template` | Publishes the draft as the next version once every check passes. A failed check is refused with what to fix. Returns the version number and the editor's URL. | `template` |
+
+- Name a template by its `tpl_…` id. Its name is a label, never an address.
+- Run each `curl` line one file after another: the address works once. The upload answers with an `assetId`. Name the file in the manifest by that id with `update_template`.
+- An agent can't confirm the right to serve a font. A person ticks it in the editor's **Fonts** tab before a template with uploaded fonts can be published. `publish_template` names the editor to send them to.
+- A custom layout must be listed in the manifest's `customLayouts` as `{name, file}`, and the template's owner approves it in the app before the template can be published.
+- Decks already on the template keep their version until their owner moves them with `set_look`.
+- `set_sharing` with `template` shares a template, as it shares a deck.
+
+## Importing
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `import_guide` | Returns the import guide in Markdown: how to take an existing deck apart, which tools to call and in what order, what goes in a custom template and what goes on slides, how to check the result, and the import report to give the person. | None |
+
+An agent calls it before it brings in a PowerPoint (`.pptx` or `.potx`) or an HTML deck. It needs a shell and the file itself. See [Importing a deck](/agents/import/).
 
 ## Images
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `upload_image` | Starts an image upload and returns the image id and a one-time upload URL that works for 10 minutes. The agent PUTs the raw bytes to that URL (no auth header), then uses the id in an image slot. | `deck`, `name` (file name, up to 200 characters, shown in the change log), `contentType` (`image/png`, `image/jpeg`, `image/webp` or `image/gif`) |
+| `upload_image` | Starts an image upload and returns the image id and a one-time upload URL that works for 10 minutes. | `deck`, `name` (file name, up to 200 characters, shown in the change log), `contentType` (`image/png`, `image/jpeg`, `image/webp` or `image/gif`) |
+| `upload_images` | Starts up to 30 image uploads in one call. Returns an image id and a one-time upload URL for each file, in order. If any file is refused, nothing is started. | `deck`, `files` (1 to 30 entries, each `name` and `contentType`) |
 
-Images can be PNG, JPEG, WebP or GIF, up to 10 MB. SVG is not accepted.
+The agent PUTs the raw bytes to each upload URL (no auth header), then uses the id in an image slot: `{ "image": "<id>", "alt": "..." }`. Images can be PNG, JPEG, WebP or GIF, up to 10 MB, and the bytes must match `contentType`. SVG is not accepted.
 
 ## Sharing and presenting
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `set_sharing` | Sets who can open the deck. `private` is only you. `link` is anyone with the link, who can view and present but not edit. `named` is only the listed people, after they sign in. Returns the share link. | `deck`, `level`, `viewers` (up to 50 email addresses; replaces the list) |
+| `set_sharing` | Sets who can open a deck or a template you own. `private` is only you. `link` is anyone with the link, who can view and present a deck but not edit it. `named` is only the listed people, after they sign in. Returns the level, the viewers, the people with their access and the share link. | `deck` or `template` (one of them), `level`, `viewers` (up to 50 email addresses; replaces the list), `person` and `access` |
 | `set_talk_length` | Sets the talk length in minutes (1 to 600), or clears it. The presenter's timer shows the time left. | `deck`, `minutes` (null clears it) |
 
-## Previews
+- For a deck, leave `level` out to keep it, and leave `viewers` out to keep the list.
+- `person` (a full email address) with `access` (`read`, `write` or `remove`) adds, changes or removes one person on a deck and leaves the rest of the list as it is. Give `person` or `viewers`, not both. A person with `write` access can edit the deck.
+- For a template, `level` is required, and `person` is not taken. With `link`, anyone with the link can look at the template and, signed in, add it to theirs.
+
+See [Sharing](/ui/sharing/).
+
+## Translations
+
+What translations do for a deck and its guests is in [Slide translations](/ui/translations/).
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `preview_deck` | Returns one render URL per slide, with instructions. The agent screenshots each URL at 1920 by 1080 and checks the PNGs. The URLs expire after 10 minutes. | `deck`, `slides` (numbers; leave out for all) |
+| `set_translations` | Turns a deck's slide translations on or off, sets its primary language and chooses the languages it is offered in. Give only what changes. Returns a sentence and the settings, with each language's code, name and how many lines are current, stale or missing. | `deck`, `enabled`, `primary` (such as `en`), `languages` (such as `["es","th"]`) |
+| `translate_slides` | Writes one language's translations for one or more slides. Returns the language, the revision, each slide's lines with how many are current, stale or missing, and any warnings. | `deck`, `language`, `slides` (up to 50 entries, each `slide`, `revision` and `lines`) |
 
-The server does not render slides for previews. The agent does.
+- The primary language is `en` until you set it. The primary can't also be a translation.
+- An unsupported language is refused with the list of supported codes. Right-to-left languages are not supported yet.
+- Turning translations off, or taking a language off the list, keeps the stored translations.
+- To translate, read the deck with `get_deck` and `language`. Each slide then lists its lines: each translatable line's path, its primary text, the stored translation (null when missing) and its state: `current`, `stale` or `missing`. The slots stay in the primary language.
+- `lines` in `translate_slides` maps a line's path to its translated text, or to null to clear that line.
+- `translate_slides` writes all or nothing. It refuses the primary language, a language not on the deck's list, a slide that changed since the revision you read, and a path that isn't a line on the slide. Each translated slide must fit in the language's script, as `add_slide` checks the primary.
+
+Slide translations are written ahead of time by an agent, with `translate_slides`, and stored with the deck. They don't need a translation model. Live subtitles use the models in [Translation models](/start/translation-models/).
 
 ## Polls
 
-Polls are slides with the `poll` layout. Their question and options are slots, set with `add_slide` and `update_slide`. Their settings use the tools below.
+Polls are slides with the `poll` layout. Their question and options are slots, set with `add_slide`, `add_slides` and `update_slide`. Their settings can be set in the same call with `poll`, or later with the tools below.
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `update_poll` | Changes poll settings. Give only what changes. Refused while a round is open. | `deck`, `slide`, `pick` (`one` or `upTo`), `max` (with `upTo`), `results` (`live`, `afterAnswer` or `afterClose`), `correct` (option number, or 0 to clear), `opens` (`onArrival` or `manual`) |
+| `update_poll` | Changes poll settings. Give only what changes. Refused while a round is open. Returns every setting after the change. | `deck`, `slide`, `pick` (`one` or `upTo`), `max` (with `upTo`), `results` (`live`, `afterAnswer` or `afterClose`), `correct` (option number, or 0 to clear), `opens` (`onArrival` or `manual`), `answers` (`choice`, `text` or `cloud`) |
 | `add_poll_option` | Adds an option at the end. Allowed while a round is open. A poll has at most 8 options, each up to 60 characters. | `deck`, `slide`, `text` |
-| `open_poll` | Opens the poll's round so the audience can answer. A person must have taken the deck live first. | `deck`, `slide` |
+| `open_poll` | Opens the poll's round so the audience can answer. A person must have taken the deck live first, and no other slide's poll can be open. | `deck`, `slide` |
 | `close_poll` | Closes the open round. The result is kept. The deck must be live. | `deck`, `slide` |
 | `get_poll_results` | Returns each round's options, answered and joined counts, response rate and counts per option. Totals only. | `deck`, `slide` |
 
-An agent can open and close a poll, but can't reveal counts, show the answer or start a new round. The presenter does those.
+`answers: "text"` or `"cloud"` makes an open question: the slide's options must be empty, and the replies show as a list or a word cloud. Left out, a new poll is pick one, results live, opens on arrival, with `choice` answers.
+
+An agent can open and close a poll, but can't reveal counts, show the answer or start a new round. The presenter does those. See [Polls](/ui/polls/).
+
+## Word clouds and open text
+
+A word cloud is a slide with the `word-cloud` layout, and an open-text question is a slide with the `open-text` layout. An agent adds them with `add_slide`. The answers come from the live session, never from the slots. What guests and the big screen see is in [Word cloud and open text](/ui/word-cloud-open-text/).
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `open_word_cloud` | Opens the word-cloud slide's round so guests can send words. | `deck`, `slide` |
+| `close_word_cloud` | Closes the word-cloud slide's open round. Its words are kept. | `deck`, `slide` |
+| `open_open_text` | Opens the open-text slide's round so guests can send answers. | `deck`, `slide` |
+| `close_open_text` | Closes the open-text slide's open round. Its answers are kept. | `deck`, `slide` |
+
+- Each returns the slide's control view.
+- A person must have taken the deck live first. A deck that isn't live is refused with `not_live`.
+- Opening a round that is already open changes nothing. A closed round stays closed until the presenter starts a new one: opening it is refused with `wrong_phase`, and so is closing a round that isn't open.
+- The tool must match the slide: `open_word_cloud` on an open-text slide is refused.
+- An agent can't hide or restore an answer, or start a new round. The presenter does those.
+
+## Q&A and reactions
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `get_questions` | Reads the room's questions for each live session that ran Q&A, newest first. Each session gives when it started, how many questions were asked, answered and hidden, and its questions in order: text, the name the asker chose to show (null when anonymous), state, votes and when it was asked. | `deck`, `state` (`open`, `waiting`, `answered` or `hidden`) |
+| `update_qa` | Changes the deck's Q&A settings, live or not. Give only what changes. Returns the settings as a sentence and as fields. | `deck`, `questions`, `review`, `names`, `reactions`, `show_on`, `slide` |
+
+For the deck, `update_qa` takes:
+
+- `questions`: `open`, `closed` (the list and upvotes stay, but no new questions) or `off` (no Questions tab and no round).
+- `review`: true makes a new question wait for the presenter's approval.
+- `names`: false removes **Show my name** from the ask sheet and refuses a name.
+- `reactions`: whether guests can send emoji reactions.
+- `show_on`: `anySlide` or `qaSlide`, where a question the presenter shows appears.
+
+With `slide`, only `questions` (`open` or `off`) and `reactions` are taken, and they set that slide's own switch. A slide switch can only turn off what the deck has on.
+
+`get_questions` never says which guest asked or upvoted. An agent can't approve, hide, answer or show a question; the presenter does. `get_deck` returns the Q&A settings and each session's reaction totals. The `qa` layout is the Q&A slide, added with `add_slide`. See [Q&A and reactions](/ui/qa-reactions/).
 
 ## Connecting
 

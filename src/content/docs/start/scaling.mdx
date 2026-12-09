@@ -1,0 +1,126 @@
+---
+title: "Run more than one instance"
+description: "Run SlideWorks on Postgres, Redis and a shared blob store so several instances serve one site behind a load balancer."
+---
+
+One SlideWorks instance needs none of this. SQLite and a `/data` volume serve one instance well, and that is the default.
+
+To run two or more instances behind one load balancer, SlideWorks needs a Postgres database, Redis and a shared blob store. Each instance is the same image with the same settings.
+
+## Allowed combinations
+
+| Database | Live state | Uploaded files | Instances |
+|---|---|---|---|
+| SQLite | In the process | The data folder | One |
+| Postgres | In the process | The data folder or a shared blob store | One |
+| Postgres | Redis | A shared blob store | Two or more |
+
+A blob store setting without Redis is fine. Redis without Postgres, or Redis without a shared blob store, is refused.
+
+With SQLite, SlideWorks is a single instance. Its live updates and rate limits are held in memory, so don't run two instances against one volume.
+
+## Settings for two or more instances
+
+Set all of these together:
+
+| Setting | Why |
+|---|---|
+| `SLIDEWORKS_DB_CONNECTION` | Instances can't share a SQLite file. |
+| `SLIDEWORKS_REDIS_CONNECTION` | Live-talk state, and the live updates that pass between instances. |
+| `SLIDEWORKS_BLOB_S3_CONNECTION` or `SLIDEWORKS_BLOB_DB_CONNECTION` | Instances can't share a local folder. |
+| `RenderTokens__Key` | The same value on every instance. |
+| `SLIDEWORKS_PUBLIC_URL` and every other setting | The instances are one site. |
+
+The compose file doesn't pass the database, Redis or blob settings to the container. Add them to its `environment:` list, or set them the way your orchestrator sets environment variables. Every setting is in [Configuration](/start/configuration/).
+
+### Refusals at startup
+
+An instance that finds a bad combination logs one of these lines, exits with a non-zero code and writes nothing:
+
+- `SLIDEWORKS_REDIS_CONNECTION needs SLIDEWORKS_DB_CONNECTION: instances cannot share a SQLite file.`
+- `Redis at SLIDEWORKS_REDIS_CONNECTION did not answer at startup.`
+- `SLIDEWORKS_REDIS_CONNECTION needs SLIDEWORKS_BLOB_S3_CONNECTION or SLIDEWORKS_BLOB_DB_CONNECTION: instances cannot share a local folder.`
+
+Start Redis before the instances. The checks run in this order: Redis without Postgres, Redis reachable, the blob store, then migrations.
+
+## Postgres
+
+- Set `SLIDEWORKS_DB_CONNECTION` to an Npgsql connection string, such as `Host=db;Database=slideworks;Username=slideworks;Password=...`.
+- The database user needs only the rights to create tables.
+- Every instance migrates the database at startup. Instances that start together run each migration once, and the others wait.
+- To run migrations elsewhere, set `SLIDEWORKS_DB_MIGRATE=false`.
+- The session-cookie keys live in the database, so every instance reads the same keys and a restart signs nobody out.
+- Moving data from an existing SQLite install into Postgres is not covered. A Postgres install starts empty.
+
+## Redis
+
+Set `SLIDEWORKS_REDIS_CONNECTION` to a StackExchange.Redis connection string, such as `redis:6379,password=...,channelPrefix=slideworks`.
+
+- Redis holds the state of live talks: presenting, the audience feed and roster, polls, questions, reactions and captions. It also carries live updates between instances.
+- Every key and channel starts with the channel prefix, `slideworks` unless you set `channelPrefix`. Give each SlideWorks site that shares one Redis its own `channelPrefix`.
+- If Redis is down at startup, the instance refuses to start, so your orchestrator restarts it.
+- If Redis goes down while instances run, they reconnect in the background and log warnings. Live actions, such as presenting, joining, polls, questions, reactions and captions, fail with `live_unavailable` after a 5 second timeout. Over HTTP that is `503 {"error":"live_unavailable"}`. Editing decks, images and sign-in keep working.
+
+## Blob stores
+
+Deck images, uploaded template files and profile photos go to one blob store. The first setting that is set wins:
+
+| Order | Setting | Store |
+|---|---|---|
+| 1 | `SLIDEWORKS_BLOB_S3_CONNECTION` | An S3 bucket |
+| 2 | `SLIDEWORKS_BLOB_DB_CONNECTION` | A Postgres table, `slideworks_blob` |
+| 3 | Neither | Files under `SLIDEWORKS_DATA_PATH`, by default `/data` |
+
+The keys are the same relative paths in every store, such as `images/<deck id>/<image id>`. At startup the server logs which store it picked, without secrets, as `Blob store: <kind> (<description>)`. If both connection settings are set, S3 wins and the server logs a warning that the Postgres one is ignored.
+
+### An S3 bucket
+
+The S3 connection string is `key=value` pairs separated by `;`:
+
+| Key | Needed | What it does |
+|---|---|---|
+| `bucket` | Yes | The bucket. It must already exist. |
+| `region` | `region` or `serviceUrl` | The AWS region, such as `eu-west-1`. |
+| `serviceUrl` | `region` or `serviceUrl` | An `http` or `https` URL, for an S3-compatible store. |
+| `accessKey`, `secretKey` | Both or neither | Static credentials. Leave both out to use the AWS default credential chain, such as a role, the environment or a profile. |
+| `anonymous` | No | `true` sends each request unsigned, for a store that identifies the caller another way. It can't be combined with `accessKey`. |
+| `forcePathStyle` | No | `true` or `false`. Most S3-compatible stores need `true`. |
+| `prefix` | No | Put in front of every key, as given. |
+
+An unknown key, a missing bucket or only one of the two credential keys stops startup with a message naming the problem. The secret key is never printed.
+
+```bash
+# AWS, with the default credentials
+SLIDEWORKS_BLOB_S3_CONNECTION='bucket=slideworks-files;region=eu-west-1;prefix=prod/'
+
+# An S3-compatible store, such as MinIO, RustFS or Cloudflare R2
+SLIDEWORKS_BLOB_S3_CONNECTION='bucket=slideworks;serviceUrl=http://minio:9000;accessKey=minio;secretKey=change-me;forcePathStyle=true'
+```
+
+Back up the bucket with its own versioning or replication, and back up the database separately.
+
+### A Postgres table
+
+Set `SLIDEWORKS_BLOB_DB_CONNECTION` to an Npgsql connection string. It can be the app database or another one. SlideWorks creates the `slideworks_blob` table at startup if it doesn't exist, so the user needs the rights to create it. The table is created even when `SLIDEWORKS_DB_MIGRATE=false`, because it isn't a database migration.
+
+A dump of that database includes the table, so it is backed up with the database.
+
+## Load balancer
+
+- Clients connect to the live hub, `/hubs/deck`, over WebSockets first. A WebSocket connection needs no sticky sessions, because Redis carries messages between instances.
+- Server-Sent Events and long polling are the fallbacks for networks that block WebSockets. They need all of a client's requests to reach the same instance. Turn on session affinity, by cookie or by source address, if you want them to work.
+- The proxy settings for the hub are the same as for one instance. See [Install for production](/start/production/#3-put-a-tls-proxy-in-front).
+
+## What stays per instance
+
+Some things are held in each instance's memory or disk, so they multiply by the number of instances:
+
+- Rate limits. A limit of N a minute is N on each instance.
+- The share-card browser and the card and PDF render caches.
+- The share-email queue and the translation model health check. Each instance must reach every translation model's address.
+- Short caches, such as the deck corrections cache, which expires after 30 seconds.
+- Template files being uploaded wait in `templates/.uploads/` in the data folder of the instance that took the upload, until they pass their checks and move to the blob store. This is temporary and not something to back up.
+
+## Accepted limits
+
+Reaction taps wait in Redis, shared by every instance, and each session's taps are written to the database every 5 seconds. If the instance doing that write stops between taking the taps from Redis and saving them, up to 5 seconds of that session's reaction taps are lost. An instance that stops at any other time loses nothing.

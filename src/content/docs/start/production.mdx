@@ -3,13 +3,13 @@ title: "Install for production"
 description: "Run SlideWorks on a server with Docker Compose, a TLS proxy, a join domain, a data volume and image updates."
 ---
 
-This guide sets SlideWorks up on a server that people reach over the internet. SlideWorks is one container: the server, the web app, the SQLite database and the uploaded images, all on one data volume.
+This guide sets SlideWorks up on a server that people reach over the internet. SlideWorks is one container: the server, the web app, the SQLite database and the uploaded files, all on one data volume. To run more than one instance instead, on Postgres, Redis and a shared blob store, see [Run more than one instance](/start/scaling/).
 
 ## What you need
 
 - A host with Docker and Docker Compose.
 - A public URL, such as `https://slides.example.com`, and a TLS proxy in front of the container. Caddy, nginx, Traefik or a cloud load balancer all work.
-- A Google Cloud OAuth client for sign-in, with the redirect URI `https://slides.example.com/signin-google`.
+- A way for people to sign in: a Google Cloud OAuth client with the redirect URI `https://slides.example.com/signin-google`, or an identity-aware proxy that SlideWorks reads. See [Sign in and approve people](/start/sign-in/).
 - Optionally, a short domain for audience joins, such as `slideworks.live`.
 
 ## 1. Write the settings
@@ -27,7 +27,7 @@ SLIDEWORKS_TRUSTED_PROXIES=172.18.0.0/16
 
 Keep `.env` out of version control. It holds the client secret and the render token key.
 
-`SLIDEWORKS_PUBLIC_URL` and `SLIDEWORKS_RENDER_TOKEN_KEY` are required outside development, and the app won't start without them. Every setting is in [Configuration](/start/configuration/).
+`SLIDEWORKS_PUBLIC_URL` and `SLIDEWORKS_RENDER_TOKEN_KEY` are required outside development, and the app won't start without them. Every setting is in [Configuration](/start/configuration/). The compose file passes only the settings it lists to the container, so add a line to its `environment:` list for any other setting you use, such as proxy sign-in.
 
 ## 2. Run the container
 
@@ -52,7 +52,7 @@ The proxy ends TLS and forwards plain HTTP to port 8080. It must:
 
 - Forward every path to the container, including `/mcp`, `/oauth/*`, `/.well-known/*`, `/signin-google` and `/hubs/deck`.
 - Pass WebSocket upgrades on `/hubs/deck`, which carries live updates.
-- Allow request bodies up to 10 MB, the image upload limit.
+- Allow request bodies up to 60 MB (60 x 1024 x 1024 bytes), the template bundle import limit. The largest other upload is a 10 MB image. A lower limit makes bundle imports fail.
 - Keep the client's address in `X-Forwarded-For`. Caddy does this by default.
 
 A Caddy example:
@@ -66,6 +66,10 @@ slides.example.com {
 Set `SLIDEWORKS_TRUSTED_PROXIES` to the proxy's network, as in the example above. Without it, every visitor shares one rate-limit budget. Don't set it to a network you don't control.
 
 SlideWorks takes its own scheme and host from `SLIDEWORKS_PUBLIC_URL` only. It ignores `X-Forwarded-Proto` and `X-Forwarded-Host`, so set the public URL to exactly the address the proxy serves.
+
+The live hub falls back to Server-Sent Events and then long polling on networks that block WebSockets. For those to work, the proxy must not buffer responses on `/hubs/deck` and must allow long-lived requests. With nginx, use `proxy_buffering off;` and a `proxy_read_timeout` of at least 100 seconds.
+
+Keep credentials out of the proxy's access logs. On `/hubs`, the phone app sends its device secret as the `access_token` query value and a guest sends their ID as `guest`, because a WebSocket can't carry a header. Strip those values from the access log for `/hubs`, or drop the query string from those lines. With nginx, log `$uri` rather than `$request_uri` there.
 
 ## 4. Add a join domain (optional)
 
@@ -86,25 +90,49 @@ The join domain serves only what a guest needs. Every other path on it redirects
 
 ## Translation models (optional)
 
-Live subtitles in other languages, the big screen's captions language and translated audience questions need a translation model running next to SlideWorks. Without one, nothing is translated and those features show the original text. See [Translation models](/start/translation-models/).
+Live subtitles in other languages and the big screen's captions language need a translation model running next to SlideWorks. Without one, nothing is translated and those features show the original text. See [Translation models](/start/translation-models/).
+
+## Phone app links (optional)
+
+The SlideWorks phone app claims join links only for the hosted instance. If you don't run your own build of the app, leave `SLIDEWORKS_APPLE_APP_ID` and `SLIDEWORKS_ANDROID_CERT_SHA256` unset, and join links open in the browser.
+
+If you do, set them. The server then answers `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` on the public URL and on the join domain. Apple and Google fetch these files directly, so your proxy must forward `/.well-known/*` on both domains with no redirect, caching rewrite or sign-in in front. Each file answers 404 while its setting is unset. See [Configuration](/start/configuration/#phone-app-links).
+
+## Share email (optional)
+
+When someone shares a deck with a person by email address, SlideWorks can email that person a link. Set `SLIDEWORKS_SMTP_HOST`, the SMTP credentials and `SLIDEWORKS_MAIL_FROM`. Without an SMTP host, sharing still works and no email is sent. See [Configuration](/start/configuration/#share-email).
 
 ## 5. Check the install
 
 1. Open the public URL and sign in with the admin email.
-2. Sign in with a second Google account and check that it waits on the pending page. Approve it from **Admin**, then check it can open the library.
+2. With Google sign-in, sign in with a second Google account and check that it waits on the pending page. Approve it from **Admin**, then check it can open the library.
 3. Connect an agent with `https://slides.example.com/mcp`. See [Connect an agent](/agents/connect/).
 
 ## Data and backups
 
-The database, the sign-in keys and the uploaded images all live on the `/data` volume. Back the volume up as one unit.
+By default, the database, the sign-in keys, the deck images, the uploaded template files and the profile photos all live on the `/data` volume. Back the volume up as one unit.
 
 - Keep `/data` on a local disk, such as the named Docker volume. Never bind-mount it onto a network share (NFS, SMB or 9p). SQLite locking corrupts the database there.
-- Take backups with SQLite's `.backup` command while the app runs, not by copying the `.db` file. The image has no `sqlite3`, so run it from a throwaway container that mounts the volume. The exact commands are in the self-hosting guide in the source repository.
-- Run one instance per volume. Live updates and rate limits are held in memory.
+- Take backups with SQLite's `.backup` command while the app runs, not by copying the `.db` file. The image has no `sqlite3`, so run it from a throwaway container that mounts the volume and a host folder.
+- With SQLite, SlideWorks is a single instance. Its live updates and rate limits are held in memory, so don't run two instances against one volume. To run more than one, see [Run more than one instance](/start/scaling/).
+
+Compose names the volume after the project folder, so from `src/` it is `src_slide-works-data`. `docker volume ls` shows it. From `src/`:
+
+```bash
+mkdir -p backup
+docker run --rm -v src_slide-works-data:/data -v "$PWD/backup":/backup alpine sh -c \
+  "apk add --no-cache sqlite >/dev/null && sqlite3 /data/slide-works.db '.backup /backup/slide-works.db' && cp -r /data/slide-works-keys /backup/ && for d in images templates avatars; do if [ -d /data/$d ]; then cp -r /data/$d /backup/; fi; done"
+```
+
+That writes `backup/slide-works.db` and copies the cookie keys, images, template files and profile photos, owned by root.
+
+Decks draw with their template's files, so restore the files with the database. With an S3 or Postgres blob store, back up that store instead of the folders. See [Blob stores](/start/scaling/#blob-stores).
+
+SlideWorks doesn't delete stored files, apart from those of a failed upload, and total disk use has no cap. Monitor it.
 
 ## Updates
 
-- New images run database migrations on startup, so an update upgrades the data itself.
+- New images run database migrations on startup, so an update upgrades the data itself. `SLIDEWORKS_DB_MIGRATE=false` turns this off, for when you run migrations elsewhere.
 - To update, pull the new image and recreate the container:
 
   ```bash
