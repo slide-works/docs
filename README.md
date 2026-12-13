@@ -35,4 +35,4 @@ Merging to `main` builds the site and uploads `dist/` to the Cloudflare Pages pr
 
 ## Brand assets
 
-The mark and favicon are copied from `slide-works/slideworks.app`. `src/styles/brand.css` maps that site's Cobalt colours, Plus Jakarta Sans headings and Inter body text onto Starlight. Fonts are self-hosted through `@fontsource`, so readers do not need a connection to Google Fonts.
+The mark and favicon are copied from `design/brand/logo/` in [`slide-works/slideworks`](https://github.com/slide-works/slideworks): `mark.svg`, `mark-dark.svg` and `favicon.svg`. `src/styles/brand.css` maps the Cobalt colours of `slide-works/slideworks.app`, Plus Jakarta Sans headings and Inter body text onto Starlight. Fonts are self-hosted through `@fontsource`, so readers do not need a connection to Google Fonts.
