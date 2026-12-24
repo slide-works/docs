@@ -51,6 +51,14 @@ export const sidebar = [
         "link": "/ui/library/"
       },
       {
+        "label": "Playbooks",
+        "link": "/ui/playbooks/"
+      },
+      {
+        "label": "Pages",
+        "link": "/ui/pages/"
+      },
+      {
         "label": "Deck page",
         "link": "/ui/deck/"
       },
