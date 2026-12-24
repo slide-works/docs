@@ -3,9 +3,9 @@ title: "Agent tools"
 description: "Every MCP tool an agent can call in SlideWorks, what it does and its main inputs."
 ---
 
-An agent works with 43 tools. Each one acts as the signed-in person. It works on the decks that person owns and the decks shared with them with write access. Only the owner can change a deck's sharing, and only a template's owner can change the template. Read [Connect an agent](/agents/connect/) first.
+An agent works with 61 tools. Each one acts as the signed-in person. The deck tools work on the decks that person owns and the decks shared with them with write access. Only the owner can change a deck's sharing, delete it or restore it, and only the owner of a template, page or playbook can change it. Read [Connect an agent](/agents/connect/) first.
 
-Tools return JSON. A refused call returns an error message instead. A slide that can't render is refused with an error that names the field, for example `practice.do[2].text: required`. A deck the person can't edit is refused as not found.
+Tools return JSON. `get_page`, `get_page_file`, `get_playbook` and `try_page` also answer with text for the agent to read. A refused call returns an error message instead. A slide that can't render is refused with an error that names the field, for example `practice.do[2].text: required`. A deck the person can't edit is refused as not found.
 
 Pass `deck` as the deck's id. Slides are numbered from 1.
 
@@ -19,6 +19,11 @@ Pass `deck` as the deck's id. Slides are numbered from 1.
 | `get_deck_url` | Returns the player link. Give a slide to link to it, and a step to link to that point of its reveal. | `deck`, `slide`, `step` |
 | `set_title` | Renames a deck. The deck's address takes a new slug from the title, and the old address still opens the deck. | `deck`, `title` (up to 120 characters), `subtitle` (up to 200), `author` (up to 80) |
 | `set_parts` | Replaces the deck's whole list of parts. Send every part you want to keep; `[]` clears the list. | `deck`, `parts` |
+| `delete_deck` | Moves a deck to the owner's Trash. It stops being available to everyone it was shared with. Owner only. | `deck`, `confirmed` |
+| `list_deleted_decks` | Lists the decks in your Trash, most recently deleted first: id, title and how long ago each was deleted. | None |
+| `restore_deck` | Brings a deck back from Trash with its earlier sharing and links. It doesn't restart a live session. Owner only. | `deck`, `confirmed` |
+
+Before `delete_deck`, the agent asks the person to approve deleting that deck, by its title. Before `restore_deck`, it also tells them that the earlier sharing comes back, so other people may be able to open the deck again. Only then does it pass `confirmed: true`; `false` is refused. The server can't check that a person really approved. `delete_deck` is refused while the deck is live, or while a presenter window, audience window or phone remote is connected to it. See [Delete a deck](/ui/library/#delete-a-deck).
 
 Parts follow the same rules in `create_deck` and `set_parts`:
 
@@ -61,11 +66,11 @@ After `add_slide` with a `position`, `move_slide`, `delete_slide`, `set_notes`, 
 |---|---|---|
 | `validate_slide` | Checks whether a slide would fit, without creating or changing one. Returns `ok`, the step count when it fits, and the fit of each region: its height, its budget and the height of each item. A slide that can't render comes back with `ok: false` and the same error `add_slide` would give. | `deck`, `layout`, `slots`, `surface` |
 | `check_deck` | Renders each slide and returns findings: text that runs off the slide or under the footer, text that no longer fits after a look change, small text, low contrast, text on images, and images that are missing, blurry or have generic alt text. Each finding has the slide, rule, severity, where and what to change. It takes a few seconds per slide. | `deck`, `slides` (leave out for all), `language` |
-| `preview_deck` | Renders slides and returns their images, the findings for those slides, one render URL with `{slide}` in it, the slide numbers to put there, and instructions. The URL expires after 10 minutes. | `deck`, `slides` (leave out for all), `language` |
+| `preview_deck` | Renders slides and returns their images, the findings for those slides, one render URL with `{slide}` in it, the slide numbers to put there, the player URL and instructions. The render URL expires after 10 minutes. | `deck`, `slides` (leave out for all), `language` |
 
 `validate_slide` writes nothing, but it needs the deck: the fit uses the deck's template and its font widths.
 
-`preview_deck` attaches the images the server rendered. If the server's renderer is unavailable or stops, fewer images come back, and the agent screenshots the render URL for each remaining slide at 1920 by 1080 in its own headless Chromium. The instructions say how. Either way, the agent should look at every image before it says the deck is done.
+`preview_deck` attaches the images the server rendered. When there is one for every slide, the agent looks at those and needs no browser. If the server's renderer is unavailable or stops, fewer images come back, and the agent screenshots the render URL for each remaining slide at 1920 by 1080 in its own headless Chromium. The instructions say how. Either way, the agent should look at every image before it says the deck is done.
 
 With translations on, `check_deck` checks the primary language and every translation, and each finding names its language. `language` checks only that language. `preview_deck` with `language` renders the slides in that language. What each rule means and how to fix it is in [Checking a deck](/agents/checks/).
 
@@ -102,6 +107,47 @@ An agent can make a template for the person it acts for. It starts as a draft co
 - Decks already on the template keep their version until their owner moves them with `set_look`.
 - `set_sharing` with `template` shares a template, as it shares a deck.
 
+## Pages
+
+A [page](/ui/pages/) is a saved prompt that can produce one or more slides, with any files it needs. A page is private until its owner makes it public. Name a page by its `pg_…` id or its short name. If a short name matches more than one page, the tool returns or refuses with the candidates, and the agent asks the person which one.
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `list_pages` | Lists your pages and other people's public ones, without their text: id, short name, name, purpose, visibility, owner, length, how many playbooks use it and how many files it has. Returns 50 at a time. | `query`, `scope` (`all`, `yours` or `public`), `cursor` |
+| `get_page` | Reads a page: its details, its text and the list of its files. | `page` |
+| `create_page` | Saves a new page. It is private unless you pass `visibility: "public"`. | `name` (up to 80 characters), `shortName` (2 to 40 lower-case letters, digits and hyphens, unique among your pages), `purpose` (up to 160), `text` (up to 50,000), `visibility` |
+| `update_page` | Changes a page you own. Give only what changes. A stale `revision` is refused and changes nothing. | `page`, `name`, `shortName`, `purpose`, `text`, `visibility`, `files`, `revision` |
+| `delete_page` | Deletes a page you own. Playbooks that use it show it as missing, and `missingIn` counts them. | `page` |
+| `upload_page_file` | Starts the upload of one file for a page you own. Returns a one-time upload URL, a `curl` line to run and when the address expires (10 minutes). | `page`, `filename` (up to 120 characters, no slashes) |
+| `get_page_file` | Reads one file of a page you can see. A text file of up to 50,000 characters comes back as text. Any other file comes by `curl` only. Also returns the path to save it at, its SHA-256 and the `curl` line. | `file` (its `pf_…` id) |
+| `try_page` | Previews one page on its own. Returns the steps and a script that draw its slides as pictures on the agent's computer. It makes no deck and stores nothing. | `page`, `text` (up to 50,000 characters, replaces the saved text for this run), `template` (leave out for the default) |
+
+- A page holds up to 10 files of 10 MB each, of any type, with different names.
+- An uploaded file isn't on the page yet. Add it with `update_page`. `files` is the whole list of the page's file ids in order, so include the ones it keeps. A file left out is removed from the page; leave `files` out to keep them all.
+- Making a page private takes it out of other people's playbooks, and makes your own public playbooks that use it private. The agent should tell the person how many before it does (`list_pages` shows `usedIn`).
+- `delete_page` has no confirmation input. The agent asks the person first.
+- `try_page` takes `page`, `text` or both. It works with text that was never saved. The script's address works for 60 minutes.
+
+## Playbooks
+
+A [playbook](/ui/playbooks/) pulls pages and its own text together, points at a template and names the inputs an agent asks for. Name one by its `pbk_…` id or its short name. A short name that matches more than one playbook is handled as for pages.
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `list_playbooks` | Lists your playbooks and other people's public ones: id, short name, name, purpose, inputs, template, owner and how many files. No prompts. | None |
+| `get_playbook` | Returns the playbook as a brief: how to run it, the inputs to ask for, the template, the files and the prompt, joined from its pages and its own text. A part that is missing is marked. | `playbook` |
+| `create_playbook` | Saves a new private playbook and returns its id, revision and editor URL. | `name`, `shortName`, `purpose`, `prompt`, `inputs`, `template`, `parts`, `makePagesPublic` |
+| `update_playbook` | Changes a playbook you own. Give only what changes. A stale `revision` is refused. | `playbook`, `name`, `shortName`, `purpose`, `prompt`, `inputs`, `template`, `parts`, `revision`, `makePagesPublic` |
+| `delete_playbook` | Deletes a playbook you own. If it is public, everyone else loses it too. | `playbook` |
+
+- `name` is up to 80 characters, `shortName` 2 to 40 lower-case letters, digits and hyphens, `purpose` up to 160 and `prompt` up to 50,000. The prompt may be empty when `parts` has a page.
+- `inputs` is a list of up to 25, each `{name, description, required, example}`. A name is up to 32 lower-case letters, digits and underscores, a description up to 200 characters and an example up to 120. It replaces the whole list; send `[]` for none.
+- `parts` is the order of the prompt, up to 20 entries, each a `pg_…` id, a page's short name or `"prompt"` for the playbook's own text. It replaces the whole list.
+- `template` is a `tpl_…` id or a built-in name. In `update_playbook`, an empty string clears it.
+- An agent can't change who sees a playbook; the person does that in the app. A public playbook can't use a private page. `makePagesPublic: true` makes your own private pages public in the same save, and the agent passes it only after the person agrees.
+- To change someone else's public playbook, duplicate it in the app.
+- `delete_playbook` has no confirmation input. The agent asks the person first.
+
 ## Importing
 
 | Tool | What it does | Key inputs |
@@ -114,6 +160,7 @@ An agent calls it before it brings in a PowerPoint (`.pptx` or `.potx`) or an HT
 
 | Tool | What it does | Key inputs |
 |---|---|---|
+| `image_guide` | Returns a Markdown guide to making a picture of a chart or of a code sample: when not to, the size for each image slot, the palette colours and a complete script for each. See [Pictures of charts and code](/agents/blocks/#pictures-of-charts-and-code). | None |
 | `upload_image` | Starts an image upload and returns the image id and a one-time upload URL that works for 10 minutes. | `deck`, `name` (file name, up to 200 characters, shown in the change log), `contentType` (`image/png`, `image/jpeg`, `image/webp` or `image/gif`) |
 | `upload_images` | Starts up to 30 image uploads in one call. Returns an image id and a one-time upload URL for each file, in order. If any file is refused, nothing is started. | `deck`, `files` (1 to 30 entries, each `name` and `contentType`) |
 
@@ -149,6 +196,14 @@ What translations do for a deck and its guests is in [Slide translations](/ui/tr
 - `translate_slides` writes all or nothing. It refuses the primary language, a language not on the deck's list, a slide that changed since the revision you read, and a path that isn't a line on the slide. Each translated slide must fit in the language's script, as `add_slide` checks the primary.
 
 Slide translations are written ahead of time by an agent, with `translate_slides`, and stored with the deck. They don't need a translation model. Live subtitles use the models in [Translation models](/start/translation-models/).
+
+## Translation log
+
+| Tool | What it does | Key inputs |
+|---|---|---|
+| `get_translation_log` | Reads what the speaker's phone heard in a talk, the cleaned line and the text each audience language was shown, with models and timings. Without `talk`, lists the newest 100 logged talks. | `talk` (a run id from the list) |
+
+Only an admin's agent can call it, and there is something to read only when an admin has turned the log on. An admin reads every talk on the server, whoever owns the deck.
 
 ## Polls
 
