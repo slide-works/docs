@@ -7,7 +7,7 @@ An agent checks its work in three ways:
 
 - `validate_slide` checks whether one slide would fit before the agent adds it.
 - `check_deck` renders slides in a browser and measures what is drawn, the way a viewer will see it.
-- `preview_deck` returns the same findings for the slides it rendered, next to their images.
+- `preview_deck` returns findings for the slides you ask for, next to their images. When every slide comes with an image, the agent needs no browser of its own. See [Agent tools](/agents/tools/#checking-slides).
 
 Fix every `error` and `warning`, then check again. A `note` asks the agent to look at the image; it needs no fix.
 
