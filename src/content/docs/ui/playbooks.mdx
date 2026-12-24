@@ -1,6 +1,94 @@
 ---
 title: "Playbooks"
-description: "Stub, to be written."
+description: "Save how you build a recurring deck, pull pages into it, choose its template and run it by asking your agent."
 ---
 
-Stub.
+A playbook is a saved procedure for a deck you build again and again, such as a sprint review. It holds a prompt, the information the agent should ask you for, and optionally a template. A template is the look and the layouts a deck may use. A deck is what comes out when an agent runs the playbook.
+
+The prompt can pull in [pages](/ui/pages/), which are reusable pieces of prompt that several playbooks can share. You need a [connected agent](/agents/connect/) to run a playbook.
+
+Open **Playbooks** in the top bar. The **Playbooks** tab lists your own under **Yours** and other people's public ones under **Public**, and **Search playbooks** filters by name, short name and purpose.
+
+## Create a playbook
+
+Select **+ New playbook** and fill in the form, then select **Save**. You can also ask an agent to "save how we built this as a playbook".
+
+| Field | What to put there |
+|---|---|
+| **Name** | What people see, up to 80 characters. |
+| **Short name** | What you and your agent call it: 2 to 40 lowercase letters, digits and hyphens, starting and ending with a letter or digit. The form suggests one from the name. It must be different from your other playbooks' short names. |
+| **What it is for** | One line, up to 160 characters. Agents choose a playbook from these lines. |
+| **Template** | See [Choose a template](#choose-a-template). |
+| **Prompt** | The steps the agent follows. See [Prompt and pages](#prompt-and-pages). |
+| **Inputs** | See [Inputs](#inputs). |
+
+A new playbook's prompt starts as an outline with the headings **Who it's for**, **Gather**, **Build** and **Rules**. Replace it with your own.
+
+If something is missing when you select **Save**, nothing is saved. A line that starts **Not saved yet.** names the fields, each one says **Fill this in to save.**, and the first takes the focus.
+
+If you only need one reusable prompt, select **Make a page instead** on a new playbook. It opens a new page with the name, short name, purpose and text you typed, apart from the untouched outline. Nothing is saved until you save the page. The offer goes away once you choose a template, add a page or add an input.
+
+## Prompt and pages
+
+The prompt is an ordered list of parts: pages, and the playbook's own text. A playbook can have up to 20 parts.
+
+- **+ Add a page** opens a picker with **All**, **Yours** and **Public**. You can search by name, what it's for or owner. Select a page to read it, then **Add**.
+- The arrows move a part up or down, and **Remove** takes it out. **View** shows a page's text and files.
+- **+ Add this playbook's own text** brings the text box back if you removed it. The text can be empty if the playbook has a page.
+
+The agent reads the parts joined in order, and where two disagree the later one wins. Once the playbook is saved, **What the agent reads** shows the joined text. The playbook's own text can be up to 50,000 characters. Under the list, a counter shows the joined length. Past 50,000 characters it turns amber, and the playbook still saves.
+
+The playbook reads each page as it is at the time of the run, so an edit to a page reaches every playbook that uses it. If a page is deleted, or its owner makes it private, the part shows as missing. Runs skip it, and the agent tells you which part was left out. **Find another page…** replaces it.
+
+## Inputs
+
+Inputs are what the agent must know before it starts, such as a sprint number. Select **+ Add input** and give each one a name, a description and, if it helps, an example. Refer to inputs by name in the prompt. Inputs are text only.
+
+A playbook can have up to 25. A name is up to 32 lowercase letters, digits and underscores, and each is used once. A description is required, up to 200 characters. An example can be up to 120. Tick **Required** for the ones the agent has to ask for.
+
+## Choose a template
+
+The **Template** list holds the built-in templates and the [custom templates](/agents/custom-templates/) you can use. **Default template** follows whatever the default is, which is Talk today.
+
+**Browse templates…** opens **Choose a template**, with two sample slides for the one you pick. Select **Use this template**, then **Save**.
+
+A deck gets the latest published version of the template on the day the playbook runs. If the person running it can't use the template, because it isn't shared with them, is archived or no longer exists, the deck is made on the default template and the agent says so. This matters when you make a playbook public: share its template too.
+
+## Who can see a playbook
+
+| Setting | Who can read and run it |
+|---|---|
+| **Private** | Only you. This is where every new playbook starts. |
+| **Public** | Everyone signed in to the same SlideWorks server. Only you can change or delete it. |
+
+Switch between them at the top of a saved playbook. The change applies at once.
+
+A public playbook can't use your private pages. If it does, SlideWorks names them and offers **Make both public**, both when you switch and when you save. Check those pages' [files](/ui/pages/#files) for passwords and keys first, because this dialog doesn't list them.
+
+On someone else's public playbook you can read it and run it. To change it, select **Duplicate to my playbooks**.
+
+## Run a playbook
+
+Ask your connected agent, by short name:
+
+```text
+use the sprint-review playbook to build the deck for Sprint 10
+```
+
+The agent reads the playbook and then:
+
+1. Asks you for any required input you haven't given, in one message.
+2. Gathers the data the prompt asks for with its own tools. SlideWorks can't reach your systems.
+3. Saves the files the playbook's pages bring, if there are any. See [Files](/ui/pages/#files).
+4. Creates the deck on the playbook's template and builds the slides.
+5. Checks the deck, fixes what it finds and gives you the link.
+
+It also tells you about optional inputs it went without. If your playbook and a public one have the same short name, the agent asks which you mean.
+
+## Edit, duplicate and delete
+
+Changes reach everyone who can use the playbook the next time they run it. There are no versions. If someone, including your own agent, saved while you were editing, you can choose **Reload theirs** or **Save mine over it**.
+
+The **⋯** menu has **Duplicate**, which makes a private copy, and **Delete…**. After you delete a playbook, agents can't find it, and if it was public, other people lose it too. Decks made from it stay as they are. You can't restore a deleted playbook.
+
+An agent signed in as you can create, change and delete your playbooks. It can't switch one between private and public, except that with your agreement it can make your private pages public while saving a public playbook. See the [tool reference](/agents/tools/).
