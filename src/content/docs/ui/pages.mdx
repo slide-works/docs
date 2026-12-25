@@ -1,0 +1,76 @@
+---
+title: "Pages"
+description: "Write a reusable prompt once, preview the slides it makes, attach files, and pull it into playbooks."
+---
+
+A page is a reusable prompt that can produce one or more slides, such as how to read your sprint data and show it. A [playbook](/ui/playbooks/) pulls pages together, adds its own text and points at a template, and an agent builds a deck from the result. A page has no template of its own and isn't a slide or a deck.
+
+Open **Playbooks** in the top bar, then the **Pages** tab. It lists your pages under **Yours** and other people's public ones under **Public**, with how many playbooks use each. **Search pages** looks at the name, short name, purpose and owner.
+
+## Create a page
+
+Select **+ New page** and fill in the form, then select **Save**. You can also ask an agent to "save that as a page" after it builds slides you like.
+
+| Field | What to put there |
+|---|---|
+| **Name** | What people see, up to 80 characters. |
+| **Short name** | What you and your agent call it: 2 to 40 lowercase letters, digits and hyphens, starting and ending with a letter or digit. It must be different from your other pages' short names. |
+| **What it is for** | One line, up to 160 characters. |
+| **Text** | The prompt, up to 50,000 characters. Write inputs in bold, such as `**sprint**`, and the agent knows what to ask for. |
+
+**Save** tells you which field is missing and moves to it.
+
+To rename a saved page, choose **Rename** in the **⋯** menu, type the new name and select **Save**. The short name stays as it was.
+
+## Preview a page
+
+**Preview** shows what a page's slides look like before you use it in a playbook. It gives you a message for your own agent, which does the drawing:
+
+1. Select **Preview**.
+2. Pick a **Template**. The default one is already picked.
+3. Select **Copy** and paste the message into your agent.
+
+The agent draws the slides on the computer it runs on and saves the pictures, with an `index.html` that shows them all, in `slideworks-previews/<short-name>/` under its working folder (`new-page` for a page you haven't saved). No deck is made. The pictures stay there until the next preview of that page.
+
+The computer needs Node.js with npm. The preview uses an installed Chrome, Edge or Chromium, and downloads a browser if there is none, so the first run can take several minutes. To check that the slides fit, their text is sent to your SlideWorks server, which doesn't store it. Your image files stay on the computer.
+
+If you have edited the text and not saved it, the message carries the text as it is now. Files you haven't saved aren't part of the preview.
+
+## Files
+
+A page can bring files for the agent to use, such as the script that fetches its data or a CSV. Select **+ Add a file** or drop files on the list. A page holds up to 10 files of any type, up to 10 MB each, and their names must differ.
+
+In the text, write a file's name in backticks so the agent knows when to use it. **Add to text** does that for you. You can **View** a text file, and **Replace** or **Remove** any file. Additions and removals take effect when you select **Save**, together with the text. SlideWorks keeps no earlier version you can get back.
+
+Whoever can see the page can download its files. An agent that runs a playbook with the page saves them to its computer and may run them. SlideWorks doesn't ask first; your agent's own permission settings decide that.
+
+:::caution
+Before you make a page public, check its files for passwords and keys. Other people can download them, and their agents may run them.
+:::
+
+Before you run someone else's page or a playbook that uses it, read its files.
+
+## Who can see a page
+
+| Setting | Who can see it |
+|---|---|
+| **Private** | Only you. You can use it in your own playbooks. This is where a page made in the app starts. |
+| **Public** | Everyone signed in to the same SlideWorks server can read it, preview it, use it in their playbooks and copy it. Only you can edit it. |
+
+In the app, making a page public always asks first and lists any files that come with it. An agent can make a page public too, without that dialog.
+
+Making it private takes it away from other people's playbooks: the part shows as missing there and their runs skip it. Your own public playbooks that use it become private too. SlideWorks tells you which before you confirm.
+
+On someone else's public page, **Duplicate** gives you a private copy, files included, that you can change.
+
+## Use a page in a playbook
+
+Open a playbook and select **+ Add a page**. See [Prompt and pages](/ui/playbooks/#prompt-and-pages). The **Used in** card on a page shows your playbooks that use it and how many of other people's do.
+
+Edits to a page reach every playbook that uses it the next time it runs. There are no versions.
+
+## Duplicate and delete
+
+The **⋯** menu on your page has **Duplicate** and **Delete…**. If the page is in a playbook, the delete dialog says how many will show it as missing. You can't restore a deleted page.
+
+An agent signed in as you can create, change, try and delete your pages. See the [tool reference](/agents/tools/).

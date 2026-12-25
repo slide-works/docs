@@ -16,7 +16,7 @@ Each row shows:
 - **Updated**: when the deck last changed.
 - **▶ Present**: opens the deck in the player.
 
-The number next to the title is the deck count.
+The number next to the title is the deck count. **Trash**, beside the search box, holds the [decks you deleted](#delete-a-deck).
 
 ## Connect an agent
 
@@ -37,6 +37,28 @@ Type in **Search decks** to filter by title. The search runs in your browser, so
 If the server refuses the deck, the dialog stays open and shows the message.
 
 You can also ask a connected agent to make a deck. See [Connect an agent](/agents/connect/).
+
+## Delete a deck
+
+Only a deck's owner can delete it. People with **Can edit** or **Can view** can't, and neither can an admin who doesn't own it.
+
+1. Open the deck page and select **Delete deck**.
+2. Check the title in the dialog, **Delete "*title*"?**, and select **Delete deck**.
+
+The deck moves to your Trash. It leaves the library of everyone it was shared with, and its links stop working: nobody can open, present, preview or edit it, including agents. The deck, its slides and its images are kept, and there is no way to delete them for good.
+
+SlideWorks refuses to delete a deck while it is live, or while a presenter window, audience window or phone remote is connected to it. The dialog then says **End the live session and close the presentation before deleting the deck**.
+
+### Restore a deck
+
+Select **Trash** in the library. Only your own deleted decks are listed, most recently deleted first, with when each one was deleted.
+
+1. Select **Restore** on the deck's row.
+2. Select **Restore deck** in the dialog.
+
+The deck returns to your library and opens. Its earlier sharing and links work again, so people who had access have it again. A live session that ran before does not restart.
+
+An agent can do the same with `delete_deck`, `list_deleted_decks` and `restore_deck`, after you confirm. See [Agent tools](/agents/tools/#decks).
 
 ## Shared with you
 

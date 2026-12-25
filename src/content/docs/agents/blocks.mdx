@@ -100,6 +100,14 @@ When a deck has translations on, every piece of text in its slots is a line that
 
 A translation is checked to fit the slide in the language's script, the same way the original text is. When `update_slide` changes text that has translations, it warns that those lines are out of date.
 
+## Pictures of charts and code
+
+SlideWorks draws the `chart` and `bars` layouts itself, in the deck's colours and fonts, so use them when they can show the data. For a chart they can't draw, such as stacked bars with a line, a scatter plot or a heat map, and for a code sample, the agent makes a picture and puts it in an image slot.
+
+Ask your agent for the picture. It calls `image_guide`, which gives it the picture size for each image slot, the palette colour tokens, one script that draws a chart with Chart.js and one that draws a code window with Shiki. The scripts run on the agent's computer and need Node 18 or later and Chrome, Edge or Chromium. The guide says how to download a browser if there is none.
+
+The picture goes in the `image` layout or a side of `two-column`, whichever the template allows. The agent looks at it, uploads it with `upload_image` or `upload_images`, writes alt text that says what it shows and previews the slide. In a local preview with `try_page` nothing is uploaded: the file sits beside `slides.json`.
+
 ## Blocks
 
 Blocks sit inside a layout's slots. Call `list_blocks` for their schemas. A [custom layout](/agents/custom-templates/#the-slots) can use `callout`, `chip`, `badge`, `levels` and `facts` too.
