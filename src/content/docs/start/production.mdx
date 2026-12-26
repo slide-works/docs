@@ -98,6 +98,12 @@ The SlideWorks phone app claims join links only for the hosted instance. If you 
 
 If you do, set them. The server then answers `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` on the public URL and on the join domain. Apple and Google fetch these files directly, so your proxy must forward `/.well-known/*` on both domains with no redirect, caching rewrite or sign-in in front. Each file answers 404 while its setting is unset. See [Configuration](/start/configuration/#phone-app-links).
 
+## Server previews (optional)
+
+By default, an agent that previews a page or draws a picture uses a browser on its own computer. Set `SLIDEWORKS_SERVER_PREVIEWS=true` to have the server draw them instead.
+
+It needs Postgres through `SLIDEWORKS_DB_CONNECTION`, so it doesn't work on the SQLite setup in this guide. Switching to Postgres starts with an empty database. Leave spare CPU and memory for the drawing. See [Configuration](/start/configuration/#server-previews).
+
 ## Share email (optional)
 
 When someone shares a deck with a person by email address, SlideWorks can email that person a link. Set `SLIDEWORKS_SMTP_HOST`, the SMTP credentials and `SLIDEWORKS_MAIL_FROM`. Without an SMTP host, sharing still works and no email is sent. See [Configuration](/start/configuration/#share-email).
@@ -131,6 +137,10 @@ Decks draw with their template's files, so restore the files with the database. 
 SlideWorks doesn't delete stored files, apart from those of a failed upload, and total disk use has no cap. Monitor it.
 
 ## Updates
+
+:::caution
+`docker-compose.yml` now passes `SLIDEWORKS_DB_CONNECTION` to the app, which it used to ignore. If you run on SQLite and have a value for it in `.env`, upgrading switches you to that Postgres database, and your SQLite data is not copied. See [the upgrade warning](/reference/releases/#before-you-upgrade).
+:::
 
 - New images run database migrations on startup, so an update upgrades the data itself. `SLIDEWORKS_DB_MIGRATE=false` turns this off, for when you run migrations elsewhere.
 - To update, pull the new image and recreate the container:

@@ -5,6 +5,22 @@ description: "What SlideWorks does on main, by feature."
 
 SlideWorks has not had a numbered release yet. These notes list what is on the main branch, by feature.
 
+## Before you upgrade
+
+:::danger[An upgrade can switch your database]
+`docker-compose.yml` now passes `SLIDEWORKS_DB_CONNECTION` to the app. It used to ignore it. If your install runs on SQLite and `.env` has a value for this setting, it will switch to that Postgres database when you upgrade. Your SQLite data is not copied.
+
+To stay on SQLite, remove the setting from `.env`, or leave its value empty, before you upgrade. Compose also reads it from your shell, so check there too.
+:::
+
+This applies once you have the new `docker-compose.yml`, for example after `git pull`. To check what the app will get, run `docker compose config` in the `src` folder and look for `SLIDEWORKS_DB_CONNECTION`. An empty value means SQLite.
+
+## Server previews
+
+- A new setting, [`SLIDEWORKS_SERVER_PREVIEWS`](/start/configuration/#server-previews), has the server draw page previews and pictures for agents, so nobody installs Playwright or a browser on their own computer. It is off by default and needs Postgres. With it off, previews and pictures work as before.
+- With it on, `try_page` and `image_guide` take the slides or the picture and answer with drawn pictures, and `preview_deck` returns pictures with no browser instructions. See [Agent tools](/agents/tools/#server-previews).
+- A page preview has a private page that only its owner can open. It is deleted after 24 hours, as are the image files sent for it.
+
 ## Foundation
 
 - Decks built by an agent over MCP, from ready-made blocks, without writing HTML.
@@ -74,7 +90,7 @@ SlideWorks has not had a numbered release yet. These notes list what is on the m
 
 - A **page** is a reusable prompt. A **playbook** pulls pages and its own text together, names the inputs to ask for and points at a template, so an agent can build the same kind of deck again. See [Pages](/ui/pages/) and [Playbooks](/ui/playbooks/).
 - Each is private or public to everyone signed in to the server.
-- **Preview** on a page: pick a template, paste the message into your agent, and it draws the slides on your computer without making a deck.
+- **Preview** on a page: pick a template and paste the message into your agent. The slides are drawn without making a deck, on your computer or, with [server previews](#server-previews) on, on the server.
 - A page can bring up to 10 files of 10 MB each. Making a page public warns you about them.
 - **Rename** in a page's menu, a **Browse templates…** picker on playbooks, **Make a page instead** on a new playbook, and a **Save** that names the missing field.
 - The `image_guide` tool tells agents how to make chart and code pictures.

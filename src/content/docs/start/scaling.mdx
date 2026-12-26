@@ -31,7 +31,7 @@ Set all of these together:
 | `RenderTokens__Key` | The same value on every instance. |
 | `SLIDEWORKS_PUBLIC_URL` and every other setting | The instances are one site. |
 
-The compose file doesn't pass the database, Redis or blob settings to the container. Add them to its `environment:` list, or set them the way your orchestrator sets environment variables. Every setting is in [Configuration](/start/configuration/).
+The compose file passes the database connection to the container, but not the Redis or blob settings. Add those to its `environment:` list, or set them the way your orchestrator sets environment variables. Every setting is in [Configuration](/start/configuration/).
 
 ### Refusals at startup
 
@@ -40,8 +40,10 @@ An instance that finds a bad combination logs one of these lines, exits with a n
 - `SLIDEWORKS_REDIS_CONNECTION needs SLIDEWORKS_DB_CONNECTION: instances cannot share a SQLite file.`
 - `Redis at SLIDEWORKS_REDIS_CONNECTION did not answer at startup.`
 - `SLIDEWORKS_REDIS_CONNECTION needs SLIDEWORKS_BLOB_S3_CONNECTION or SLIDEWORKS_BLOB_DB_CONNECTION: instances cannot share a local folder.`
+- `SLIDEWORKS_SERVER_PREVIEWS must be true or false.`
+- `SLIDEWORKS_SERVER_PREVIEWS needs SLIDEWORKS_DB_CONNECTION: the drawing queue is a Postgres table.`
 
-Start Redis before the instances. The checks run in this order: Redis without Postgres, Redis reachable, the blob store, then migrations.
+Start Redis before the instances. The checks run in this order: Redis without Postgres, Redis reachable, server previews, the blob store, then migrations.
 
 ## Postgres
 
@@ -51,6 +53,10 @@ Start Redis before the instances. The checks run in this order: Redis without Po
 - To run migrations elsewhere, set `SLIDEWORKS_DB_MIGRATE=false`.
 - The session-cookie keys live in the database, so every instance reads the same keys and a restart signs nobody out.
 - Moving data from an existing SQLite install into Postgres is not covered. A Postgres install starts empty.
+
+:::caution
+`docker-compose.yml` now passes `SLIDEWORKS_DB_CONNECTION` to the app, which it used to ignore. If you run on SQLite and have a value for it in `.env`, upgrading switches you to that Postgres database, and your SQLite data is not copied. See [the upgrade warning](/reference/releases/#before-you-upgrade).
+:::
 
 ## Redis
 
@@ -104,6 +110,14 @@ Back up the bucket with its own versioning or replication, and back up the datab
 Set `SLIDEWORKS_BLOB_DB_CONNECTION` to an Npgsql connection string. It can be the app database or another one. SlideWorks creates the `slideworks_blob` table at startup if it doesn't exist, so the user needs the rights to create it. The table is created even when `SLIDEWORKS_DB_MIGRATE=false`, because it isn't a database migration.
 
 A dump of that database includes the table, so it is backed up with the database.
+
+## Server previews
+
+With [server previews](/start/configuration/#server-previews) on, any instance can draw any preview or picture. The instances share a queue in Postgres. Set `SLIDEWORKS_SERVER_PREVIEWS` to the same value on each.
+
+- Each instance draws one preview and one other thing at a time. Page previews, pictures, `preview_deck` and `check_deck` are previews. Share cards, PDFs and font checks are the other things. Large previews take turns, and when 20 are already waiting, the next call is told the server is busy.
+- If an instance stops while it is drawing, another one finishes the drawing.
+- Instances hear about new drawings through Postgres `LISTEN`, which needs a direct connection or a session pooler. Behind a transaction pooler, drawing still works but can start up to a second later.
 
 ## Load balancer
 
