@@ -7,7 +7,7 @@ An agent checks its work in three ways:
 
 - `validate_slide` checks whether one slide would fit before the agent adds it.
 - `check_deck` renders slides in a browser and measures what is drawn, the way a viewer will see it.
-- `preview_deck` returns findings for the slides you ask for, next to their images. When every slide comes with an image, the agent needs no browser of its own. See [Agent tools](/agents/tools/#checking-slides).
+- `preview_deck` returns findings for the slides you ask for, next to their images. When every slide comes with an image, or [server previews](/agents/tools/#server-previews) are on, the agent needs no browser of its own. See [Agent tools](/agents/tools/#checking-slides).
 
 Fix every `error` and `warning`, then check again. A `note` asks the agent to look at the image; it needs no fix.
 
@@ -49,7 +49,7 @@ It returns:
 - `source` is `measured` for a finding from the render, or `stored` for a check that runs on the slide's stored slots, such as `fit`, `genericAlt` and `layoutOutsideTemplate`.
 - Findings are sorted by slide, then severity, then rule, in the order of the table below.
 - `measured: true` means every requested slide was rendered, or reported as `renderFailed`.
-- `measured: false` means the renderer was unavailable or timed out. `error` says where it stopped: that slide and the later slides in that language, and every later language, were not measured. Findings from every render that finished are kept. A slide never rendered in any language carries only the stored checks. Call again.
+- `measured: false` means the renderer was unavailable or timed out, or, with [server previews](/agents/tools/#server-previews) on, that the drawing queue was busy. `error` says where it stopped: that slide and the later slides in that language, and every later language, were not measured. Findings from every render that finished are kept. A slide never rendered in any language carries only the stored checks. Call again.
 
 ## Rules and what to do
 
@@ -92,6 +92,6 @@ Each language renders each of its slides for a few seconds, so check less when y
 - `language` checks only that language. The primary's code checks only the primary.
 - `slides` checks only those slides, in every language, or in the one given.
 
-`preview_deck` takes the same `language` argument. Its render URL, images and measured findings are then in that language.
+`preview_deck` takes the same `language` argument. Its images and measured findings are then in that language, and so is its render URL, which it returns only with server previews off.
 
 See [Agent tools](/agents/tools/#translations) for setting up and writing translations.

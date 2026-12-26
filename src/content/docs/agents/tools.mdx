@@ -66,11 +66,16 @@ After `add_slide` with a `position`, `move_slide`, `delete_slide`, `set_notes`, 
 |---|---|---|
 | `validate_slide` | Checks whether a slide would fit, without creating or changing one. Returns `ok`, the step count when it fits, and the fit of each region: its height, its budget and the height of each item. A slide that can't render comes back with `ok: false` and the same error `add_slide` would give. | `deck`, `layout`, `slots`, `surface` |
 | `check_deck` | Renders each slide and returns findings: text that runs off the slide or under the footer, text that no longer fits after a look change, small text, low contrast, text on images, and images that are missing, blurry or have generic alt text. Each finding has the slide, rule, severity, where and what to change. It takes a few seconds per slide. | `deck`, `slides` (leave out for all), `language` |
-| `preview_deck` | Renders slides and returns their images, the findings for those slides, one render URL with `{slide}` in it, the slide numbers to put there, the player URL and instructions. The render URL expires after 10 minutes. | `deck`, `slides` (leave out for all), `language` |
+| `preview_deck` | Renders slides and returns their images, the findings for those slides, the player URL and instructions. With [server previews](#server-previews) off, it also returns one render URL with `{slide}` in it and the slide numbers to put there. The render URL expires after 10 minutes. | `deck`, `slides` (leave out for all), `language` |
 
 `validate_slide` writes nothing, but it needs the deck: the fit uses the deck's template and its font widths.
 
-`preview_deck` attaches the images the server rendered. When there is one for every slide, the agent looks at those and needs no browser. If the server's renderer is unavailable or stops, fewer images come back, and the agent screenshots the render URL for each remaining slide at 1920 by 1080 in its own headless Chromium. The instructions say how. Either way, the agent should look at every image before it says the deck is done.
+`preview_deck` attaches the images the server rendered. What happens when some are missing depends on [server previews](#server-previews):
+
+- With server previews off, when there is an image for every slide, the agent looks at those and needs no browser. If the server's renderer is unavailable or stops, fewer images come back, and the agent screenshots the render URL for each remaining slide at 1920 by 1080 in its own headless Chromium. The instructions say how.
+- With server previews on, there is no render URL and the agent needs no browser. The instructions name any slide that wasn't drawn. A slide that fails doesn't stop the others.
+
+Either way, the agent should look at every image before it says the deck is done.
 
 With translations on, `check_deck` checks the primary language and every translation, and each finding names its language. `language` checks only that language. `preview_deck` with `language` renders the slides in that language. What each rule means and how to fix it is in [Checking a deck](/agents/checks/).
 
@@ -120,13 +125,15 @@ A [page](/ui/pages/) is a saved prompt that can produce one or more slides, with
 | `delete_page` | Deletes a page you own. Playbooks that use it show it as missing, and `missingIn` counts them. | `page` |
 | `upload_page_file` | Starts the upload of one file for a page you own. Returns a one-time upload URL, a `curl` line to run and when the address expires (10 minutes). | `page`, `filename` (up to 120 characters, no slashes) |
 | `get_page_file` | Reads one file of a page you can see. A text file of up to 50,000 characters comes back as text. Any other file comes by `curl` only. Also returns the path to save it at, its SHA-256 and the `curl` line. | `file` (its `pf_…` id) |
-| `try_page` | Previews one page on its own. Returns the steps and a script that draw its slides as pictures on the agent's computer. It makes no deck and stores nothing. | `page`, `text` (up to 50,000 characters, replaces the saved text for this run), `template` (leave out for the default) |
+| `try_page` | Previews one page on its own, without making a deck. What it returns depends on [server previews](#server-previews). | `page`, `text` (up to 50,000 characters, replaces the saved text for this run), `template` (leave out for the default). With server previews on, also `title` and `slides` |
 
 - A page holds up to 10 files of 10 MB each, of any type, with different names.
 - An uploaded file isn't on the page yet. Add it with `update_page`. `files` is the whole list of the page's file ids in order, so include the ones it keeps. A file left out is removed from the page; leave `files` out to keep them all.
 - Making a page private takes it out of other people's playbooks, and makes your own public playbooks that use it private. The agent should tell the person how many before it does (`list_pages` shows `usedIn`).
 - `delete_page` has no confirmation input. The agent asks the person first.
-- `try_page` takes `page`, `text` or both. It works with text that was never saved. The script's address works for 60 minutes.
+- `try_page` takes `page`, `text` or both. It works with text that was never saved.
+- With server previews off, `try_page` returns the steps and a script that draws the slides as pictures on the agent's computer. It stores nothing. The script's address works for 60 minutes.
+- With server previews on, the agent calls `try_page` twice. Without `slides`, it returns the steps, the page's text and an upload address for image files, which works for 60 minutes. With `slides` (1 to 60, each as `add_slides` takes it), it returns a picture of each drawn slide, the slides that were refused or not drawn, the findings and a link to the [preview page](#server-previews). Unchanged slides keep their pictures on the next call.
 
 ## Playbooks
 
@@ -160,11 +167,25 @@ An agent calls it before it brings in a PowerPoint (`.pptx` or `.potx`) or an HT
 
 | Tool | What it does | Key inputs |
 |---|---|---|
-| `image_guide` | Returns a Markdown guide to making a picture of a chart or of a code sample: when not to, the size for each image slot, the palette colours and a complete script for each. See [Pictures of charts and code](/agents/blocks/#pictures-of-charts-and-code). | None |
+| `image_guide` | Helps the agent make a picture of a chart, a diagram or a code sample. Without `kind`, returns a guide in Markdown to choosing and making one. What `kind` adds depends on [server previews](#server-previews). See [Pictures of charts and code](/agents/blocks/#pictures-of-charts-and-code). | `kind`, `deck` or `template` (to draw with its look). With server previews on, also `picture` |
 | `upload_image` | Starts an image upload and returns the image id and a one-time upload URL that works for 10 minutes. | `deck`, `name` (file name, up to 200 characters, shown in the change log), `contentType` (`image/png`, `image/jpeg`, `image/webp` or `image/gif`) |
 | `upload_images` | Starts up to 30 image uploads in one call. Returns an image id and a one-time upload URL for each file, in order. If any file is refused, nothing is started. | `deck`, `files` (1 to 30 entries, each `name` and `contentType`) |
 
+- With server previews off and a `kind`, `image_guide` returns that kind's data fields, a sample and a script, `draw.mjs`, that draws the picture on the agent's computer. The agent then uploads the picture with `upload_images`.
+- With server previews on and a `kind` but no `picture`, `image_guide` returns that kind's data fields, a sample and an upload address for screenshot files, which works for 60 minutes. With `picture`, the server draws it and returns the picture with its id, width and height. The agent puts the id in an image slot, with no script and no upload. An unused picture is kept for 24 hours. The first deck that uses it gets its own copy. For another deck, the agent draws it again.
+
 The agent PUTs the raw bytes to each upload URL (no auth header), then uses the id in an image slot: `{ "image": "<id>", "alt": "..." }`. Images can be PNG, JPEG, WebP or GIF, up to 10 MB, and the bytes must match `contentType`. SVG is not accepted.
+
+## Server previews
+
+An install can have the server draw page previews and pictures, with [`SLIDEWORKS_SERVER_PREVIEWS`](/start/configuration/#server-previews). It is off by default. `try_page`, `image_guide` and `preview_deck` keep their names, and what they take and return changes as described above.
+
+With it on:
+
+- The agent needs no Playwright or browser.
+- A call draws for up to 50 seconds, then answers with what it has and says what to do next. If the server is busy or can't draw, the answer says so.
+- A page preview has its own page at `/previews/<id>`, with the slides and their notes. Only the person whose agent made it can open it. It is deleted after 24 hours, counted again from each new preview of that page, and the next preview replaces it.
+- Image files sent for a preview are temporary and are deleted with it. A preview takes up to 30 files and 100 MB in total.
 
 ## Sharing and presenting
 

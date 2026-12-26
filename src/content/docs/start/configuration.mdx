@@ -5,7 +5,7 @@ description: "Every setting SlideWorks reads, with what it does and its default.
 
 SlideWorks reads its settings from environment variables. With Docker Compose, put them in the `.env` file next to `docker-compose.yml`.
 
-The compose file passes only the settings it lists under `environment:` to the container. It lists the addresses, Google sign-in, the admin email, the render token key, logging, the trusted proxies, share email, the sharing limits and the translation metrics endpoint, and it sets `SLIDEWORKS_DB_PATH` and `SLIDEWORKS_DATA_PATH` itself. To use any other setting on this page, add a line for it to that list, such as `- SLIDEWORKS_DB_CONNECTION=${SLIDEWORKS_DB_CONNECTION:-}`.
+The compose file passes only the settings it lists under `environment:` to the container. It lists the addresses, Google sign-in, the admin email, the render token key, logging, the trusted proxies, server previews, the database connection, share email, the sharing limits and the translation metrics endpoint, and it sets `SLIDEWORKS_DB_PATH` and `SLIDEWORKS_DATA_PATH` itself. To use any other setting on this page, add a line for it to that list, such as `- SLIDEWORKS_REDIS_CONNECTION=${SLIDEWORKS_REDIS_CONNECTION:-}`.
 
 Every setting has the `SLIDEWORKS_` prefix except the render token key and the translation model keys. The tables below list each one the app reads.
 
@@ -79,6 +79,33 @@ The compose file fills `RenderTokens__Key` from `SLIDEWORKS_RENDER_TOKEN_KEY` in
 | `SLIDEWORKS_DB_PATH` | No | `/data/slide-works.db` | The SQLite database file. The session-cookie keys are kept in a `slide-works-keys` folder next to it, so a restart or a new image doesn't sign everyone out. Used only while `SLIDEWORKS_DB_CONNECTION` is unset. |
 | `SLIDEWORKS_DB_CONNECTION` | No | Unset, which means SQLite | A Postgres (Npgsql) connection string, such as `Host=db;Database=slideworks;Username=slideworks;Password=...`. Set, SlideWorks uses Postgres and keeps the session-cookie keys in that database. |
 | `SLIDEWORKS_DB_MIGRATE` | No | `true` | Whether the instance migrates the database at startup. Set `false` when migrations run elsewhere. |
+
+An empty `SLIDEWORKS_DB_CONNECTION` also means SQLite. Moving data from SQLite to Postgres is not covered, so a Postgres install starts empty.
+
+:::caution
+`docker-compose.yml` now passes `SLIDEWORKS_DB_CONNECTION` to the app, which it used to ignore. If you run on SQLite and have a value for it in `.env`, upgrading switches you to that Postgres database, and your SQLite data is not copied. See [the upgrade warning](/reference/releases/#before-you-upgrade).
+:::
+
+## Server previews
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `SLIDEWORKS_SERVER_PREVIEWS` | No | `false` | `true` or `false`. With `true`, the server draws page previews and pictures for agents, so nobody installs Playwright or a browser on their own computer. It needs Postgres through `SLIDEWORKS_DB_CONNECTION`. |
+
+With the setting off, the server draws saved decks, and agents draw pages and pictures on their own computers. An empty value is off. The server refuses to start, and logs one of these lines, if the value is anything else or if previews are on without a database connection:
+
+- `SLIDEWORKS_SERVER_PREVIEWS must be true or false.`
+- `SLIDEWORKS_SERVER_PREVIEWS needs SLIDEWORKS_DB_CONNECTION: the drawing queue is a Postgres table.`
+
+With the setting on:
+
+- [`try_page`, `image_guide` and `preview_deck`](/agents/tools/#server-previews) answer with pictures drawn on the server.
+- Agents send the server their slides, speaker notes, picture data and image files.
+- A page preview has its own page, which only the person whose agent made it can open. The preview and its image files are kept for 24 hours, counted again from each new preview of that page, and the next preview replaces the one before.
+- A picture that no deck has used is kept for 24 hours.
+- The server deletes expired previews and pictures when it starts and every 15 minutes after that.
+
+Drawing uses the server's CPU and memory. For each instance that draws, leave 2 spare cores and about 550 MB of memory for the browser, or 3 cores if Postgres runs on the same machine. The published image already includes Chromium. See [Run more than one instance](/start/scaling/#server-previews) for how instances share the work.
 
 ## Uploaded files
 

@@ -24,15 +24,25 @@ To rename a saved page, choose **Rename** in the **⋯** menu, type the new name
 
 ## Preview a page
 
-**Preview** shows what a page's slides look like before you use it in a playbook. It gives you a message for your own agent, which does the drawing:
+**Preview** shows what a page's slides look like before you use it in a playbook. It gives you a message to paste into your own agent:
 
 1. Select **Preview**.
 2. Pick a **Template**. The default one is already picked.
 3. Select **Copy** and paste the message into your agent.
 
-The agent draws the slides on the computer it runs on and saves the pictures, with an `index.html` that shows them all, in `slideworks-previews/<short-name>/` under its working folder (`new-page` for a page you haven't saved). No deck is made. The pictures stay there until the next preview of that page.
+Who draws the slides depends on the server's [server previews](/start/configuration/#server-previews) setting. The dialog says which applies. Either way, no deck is made.
+
+### Drawn on your computer
+
+This is the default. The agent draws the slides on the computer it runs on and saves the pictures, with an `index.html` that shows them all, in `slideworks-previews/<short-name>/` under its working folder (`new-page` for a page you haven't saved). The pictures stay there until the next preview of that page.
 
 The computer needs Node.js with npm. The preview uses an installed Chrome, Edge or Chromium, and downloads a browser if there is none, so the first run can take several minutes. To check that the slides fit, their text is sent to your SlideWorks server, which doesn't store it. Your image files stay on the computer.
+
+### Drawn on the server
+
+With server previews on, the agent sends the slides to SlideWorks, which draws them. You don't install Playwright or a browser. The agent gives you a link to a preview page with the slides and their notes. Only you can open it.
+
+The slides, their notes, their image files and the pictures are stored on the server. They are deleted after 24 hours, counted again from each new preview of that page, and the next preview replaces them.
 
 If you have edited the text and not saved it, the message carries the text as it is now. Files you haven't saved aren't part of the preview.
 
